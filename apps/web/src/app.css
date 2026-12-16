@@ -1,0 +1,86 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #18332d;
+  background: #f2f0e9;
+  font-synthesis: none;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 300px; }
+h1, h2, h3, p { margin: 0 0 .6em; }
+h1 { font-size: clamp(1.7rem, 2.5vw, 2.7rem); letter-spacing: -.045em; }
+h2 { font-size: 1.25rem; letter-spacing: -.02em; }
+h3 { font-size: 1rem; }
+a { color: #165641; }
+button, input, textarea, select { font: inherit; }
+button {
+  appearance: none;
+  border: 1px solid #779288;
+  border-radius: .45rem;
+  padding: .48rem .8rem;
+  color: #18332d;
+  background: #fdfbf4;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #e0eee5; }
+button:disabled { opacity: .58; cursor: default; }
+button.primary { color: white; background: #1f5445; border-color: #1f5445; }
+button.primary:hover:not(:disabled) { background: #153b30; }
+.link-button { border: none; background: transparent; padding: .2rem 0; text-align: left; text-decoration: underline; }
+:focus-visible { outline: 3px solid #946000; outline-offset: 3px; }
+form { display: grid; gap: .65rem; align-items: start; }
+form > button { justify-self: start; }
+label { display: grid; gap: .2rem; }
+label.check { display: flex; align-items: center; gap: .35rem; }
+input:not([type="checkbox"]), select, textarea {
+  min-width: 0;
+  max-width: 100%;
+  padding: .4rem .55rem;
+  border: 1px solid #779288;
+  border-radius: .3rem;
+  background: #fffefa;
+  color: #18332d;
+}
+.entrance { width: min(100% - 2rem, 36rem); margin: 9vh auto; padding: clamp(1.3rem, 4vw, 3rem); }
+.entrance > button { margin: 1.25rem 0; }
+.entrance, .panel, .shelf, dialog { background: #fdfbf4; border: 1px solid #d5ded2; border-radius: .8rem; }
+.app { min-height: 100vh; }
+.app header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; padding: 1.4rem clamp(1rem, 4vw, 3rem); background: #dfeade; }
+.app header h1 { margin-bottom: .25rem; }
+.accessibility, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
+.accessibility label { display: flex; align-items: center; font-size: .9rem; }
+.toasts { position: fixed; z-index: 5; right: 1rem; bottom: 1rem; width: min(24rem, 94vw); pointer-events: none; }
+.toasts p { background: #173f35; color: white; padding: .8rem 1rem; border-radius: .4rem; }
+.store-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr); gap: 1.25rem; padding: 1.2rem clamp(1rem, 4vw, 3rem); }
+.store-grid aside { display: grid; gap: 1rem; align-content: start; }
+.panel, .shelf { padding: 1rem; }
+.panel > button { margin-top: .6rem; }
+.viewport { position: relative; overflow: hidden; min-height: 17rem; margin-bottom: 1rem; background: #143731; color: white; border-radius: .8rem; }
+.viewport canvas { display: block; width: 100%; height: clamp(17rem, 38vw, 34rem); }
+.viewport-message { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 1rem; }
+.catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .7rem; }
+.shelf ul, .cart-items { padding-left: 0; list-style: none; }
+.cart-items li { display: grid; gap: .35rem; border-bottom: 1px solid #d5ded2; padding: .55rem 0; }
+.chat-log { min-height: 4rem; max-height: 19rem; overflow: auto; overflow-wrap: anywhere; }
+details { margin-top: .85rem; }
+details > form { margin-top: .55rem; }
+summary { cursor: pointer; }
+video { width: 100%; max-height: 13rem; margin-top: .5rem; border-radius: .45rem; }
+.talk { touch-action: none; margin-right: .4rem; }
+dialog { color: #18332d; max-width: min(35rem, 96vw); width: 100%; max-height: 90vh; padding: 1.1rem; }
+dialog::backdrop { background: #102520a8; }
+.modal-heading { display: flex; justify-content: space-between; align-items: start; margin-bottom: .6rem; gap: .8rem; }
+.product-preview { height: 17rem; margin-bottom: .8rem; text-align: center; }
+.product-preview > div { max-height: 15.4rem; }
+.product-preview > p { font-size: .9rem; }
+dialog > label { margin-bottom: .65rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.high-contrast, .high-contrast header, .high-contrast .panel, .high-contrast .shelf, .high-contrast dialog { background: black; color: white; border-color: white; }
+.high-contrast button, .high-contrast input, .high-contrast textarea, .high-contrast select { color: black; background: white; }
+.high-contrast :focus-visible { outline-color: #ffe800; }
+@media (max-width: 58rem) {
+  .store-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 35rem) {
+  .app header { flex-direction: column; }
+}

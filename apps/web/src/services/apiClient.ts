@@ -222,6 +222,10 @@ export class ApiClient {
       clearTimeout(timer);
     }
 
+    if (spec.auth !== false && useStore.getState().session.accessToken !== token) {
+      throw new ApiClientError(401, "UNAUTHORIZED", "The store session changed.");
+    }
+
     let json: unknown = null;
     try {
       json = text ? (JSON.parse(text) as unknown) : null;
