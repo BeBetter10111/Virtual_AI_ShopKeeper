@@ -4,6 +4,7 @@ import type {
   ProductId,
   SessionResponse,
   StoreLayout,
+  Vector3,
 } from "@contracts";
 import { create } from "zustand";
 
@@ -91,6 +92,7 @@ export interface StoreState {
   layout: StoreLayout | null;
   assistant: AssistantState;
   player: PlayerState;
+  playerPosition: Vector3 | null;
   ui: UiState;
   lastOrder: Order | null;
 
@@ -115,6 +117,7 @@ export interface StoreState {
   setLayout: (layout: StoreLayout | null) => void;
   setAssistant: (patch: Partial<AssistantState>) => void;
   setPlayer: (player: PlayerState) => void;
+  setPlayerPosition: (position: Vector3) => void;
   openInspector: (productId: ProductId) => void;
   closeInspector: () => void;
   openCheckout: () => void;
@@ -129,7 +132,7 @@ type StateData = Omit<
   | "appendAgentSubtitle" | "clearSubtitle" | "setAccessibilityMode"
   | "setHighContrast" | "setLanguage" | "setConnectionStatus" | "setPerformanceMode"
   | "setDevicePermission" | "notify" | "dismissToast" | "setUnity" | "setLayout"
-  | "setAssistant" | "setPlayer" | "openInspector" | "closeInspector"
+  | "setAssistant" | "setPlayer" | "setPlayerPosition" | "openInspector" | "closeInspector"
   | "openCheckout" | "closeCheckout" | "setLastOrder" | "reset"
 >;
 
@@ -159,6 +162,7 @@ function initialData(): StateData {
     layout: null,
     assistant: { activeResponseId: null, speaking: false, thinking: false },
     player: { aisle: null, gazeProductId: null },
+    playerPosition: null,
     ui: { inspectorProductId: null, checkoutOpen: false },
     lastOrder: null,
   };
@@ -181,7 +185,10 @@ export const useStore = create<StoreState>()((set, get) => ({
       },
     }),
 
-  clearSession: () => set({ session: { ...anonymousSession }, cart: null }),
+  clearSession: () => {
+    const { language, accessibilityMode, highContrast } = get();
+    set({ ...initialData(), language, accessibilityMode, highContrast });
+  },
 
   setCart: (cart) => {
     const current = get().cart;
@@ -264,6 +271,12 @@ export const useStore = create<StoreState>()((set, get) => ({
       current.gazeProductId !== player.gazeProductId
     ) {
       set({ player });
+    }
+  },
+  setPlayerPosition: (position) => {
+    const current = get().playerPosition;
+    if (!current || current.x !== position.x || current.y !== position.y || current.z !== position.z) {
+      set({ playerPosition: position });
     }
   },
 
