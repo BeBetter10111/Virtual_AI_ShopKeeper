@@ -1,0 +1,296 @@
+import type {
+  CartSummary,
+  Order,
+  ProductId,
+  SessionResponse,
+  StoreLayout,
+} from "@contracts";
+import { create } from "zustand";
+
+// Nothing in this store is persisted (no localStorage / sessionStorage): the access
+// token lives in memory only, and a page reload starts a new session.
+
+export type Language = "vi" | "en";
+export type ConnectionStatus =
+  | "idle"
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "disconnected";
+export type PerformanceMode = "normal" | "low";
+/** "unavailable" = no such device, or it was unplugged. */
+export type DeviceState = "unknown" | "granted" | "denied" | "unavailable";
+export type Device = "microphone" | "camera";
+export type UnityStatus = "idle" | "loading" | "ready" | "error";
+export type ToastLevel = "info" | "success" | "warning" | "error";
+
+export interface SessionState {
+  status: "anonymous" | "authenticated";
+  accessToken: string | null;
+  sessionId: string | null;
+  userId: string | null;
+  /** Epoch milliseconds. */
+  expiresAt: number | null;
+  isGuest: boolean;
+}
+
+export interface SubtitleLine {
+  id: number;
+  speaker: "user" | "agent";
+  text: string;
+  isFinal: boolean;
+  responseId?: string;
+}
+
+export interface Toast {
+  id: number;
+  level: ToastLevel;
+  message: string;
+}
+
+export interface UnityState {
+  status: UnityStatus;
+  /** 0 to 1, while loading. */
+  progress: number;
+  error: string | null;
+}
+
+export interface AssistantState {
+  /** The response currently being played; used to drop late chunks after barge-in. */
+  activeResponseId: string | null;
+  speaking: boolean;
+  thinking: boolean;
+}
+
+export interface PlayerState {
+  aisle: string | null;
+  gazeProductId: ProductId | null;
+}
+
+export interface UiState {
+  inspectorProductId: ProductId | null;
+  checkoutOpen: boolean;
+}
+
+const SUBTITLE_HISTORY_LIMIT = 30;
+const TOAST_LIMIT = 5;
+
+export interface StoreState {
+  session: SessionState;
+  cart: CartSummary | null;
+  subtitle: SubtitleLine | null;
+  subtitleHistory: SubtitleLine[];
+  accessibilityMode: boolean;
+  highContrast: boolean;
+  language: Language;
+  connectionStatus: ConnectionStatus;
+  performanceMode: PerformanceMode;
+  devicePermissions: Record<Device, DeviceState>;
+  toasts: Toast[];
+  unity: UnityState;
+  layout: StoreLayout | null;
+  assistant: AssistantState;
+  player: PlayerState;
+  ui: UiState;
+  lastOrder: Order | null;
+
+  setSession: (session: SessionResponse, isGuest: boolean) => void;
+  clearSession: () => void;
+  /** Ignores a cart that is older than the one already held (same cart, lower version). */
+  setCart: (cart: CartSummary) => void;
+  clearCart: () => void;
+  showSubtitle: (line: Omit<SubtitleLine, "id">) => void;
+  /** Adds the agent's text for one response; the lines of a response are joined. */
+  appendAgentSubtitle: (responseId: string, text: string, isFinal: boolean) => void;
+  clearSubtitle: () => void;
+  setAccessibilityMode: (enabled: boolean) => void;
+  setHighContrast: (enabled: boolean) => void;
+  setLanguage: (language: Language) => void;
+  setConnectionStatus: (status: ConnectionStatus) => void;
+  setPerformanceMode: (mode: PerformanceMode) => void;
+  setDevicePermission: (device: Device, state: DeviceState) => void;
+  notify: (message: string, level?: ToastLevel) => number;
+  dismissToast: (id: number) => void;
+  setUnity: (patch: Partial<UnityState>) => void;
+  setLayout: (layout: StoreLayout | null) => void;
+  setAssistant: (patch: Partial<AssistantState>) => void;
+  setPlayer: (player: PlayerState) => void;
+  openInspector: (productId: ProductId) => void;
+  closeInspector: () => void;
+  openCheckout: () => void;
+  closeCheckout: () => void;
+  setLastOrder: (order: Order | null) => void;
+  reset: () => void;
+}
+
+type StateData = Omit<
+  StoreState,
+  | "setSession" | "clearSession" | "setCart" | "clearCart" | "showSubtitle"
+  | "appendAgentSubtitle" | "clearSubtitle" | "setAccessibilityMode"
+  | "setHighContrast" | "setLanguage" | "setConnectionStatus" | "setPerformanceMode"
+  | "setDevicePermission" | "notify" | "dismissToast" | "setUnity" | "setLayout"
+  | "setAssistant" | "setPlayer" | "openInspector" | "closeInspector"
+  | "openCheckout" | "closeCheckout" | "setLastOrder" | "reset"
+>;
+
+const anonymousSession: SessionState = {
+  status: "anonymous",
+  accessToken: null,
+  sessionId: null,
+  userId: null,
+  expiresAt: null,
+  isGuest: false,
+};
+
+function initialData(): StateData {
+  return {
+    session: { ...anonymousSession },
+    cart: null,
+    subtitle: null,
+    subtitleHistory: [],
+    accessibilityMode: false,
+    highContrast: false,
+    language: "vi",
+    connectionStatus: "idle",
+    performanceMode: "normal",
+    devicePermissions: { microphone: "unknown", camera: "unknown" },
+    toasts: [],
+    unity: { status: "idle", progress: 0, error: null },
+    layout: null,
+    assistant: { activeResponseId: null, speaking: false, thinking: false },
+    player: { aisle: null, gazeProductId: null },
+    ui: { inspectorProductId: null, checkoutOpen: false },
+    lastOrder: null,
+  };
+}
+
+let nextId = 1;
+
+export const useStore = create<StoreState>()((set, get) => ({
+  ...initialData(),
+
+  setSession: (session, isGuest) =>
+    set({
+      session: {
+        status: "authenticated",
+        accessToken: session.access_token,
+        sessionId: session.session_id,
+        userId: session.user_id,
+        expiresAt: Date.now() + session.expires_in * 1000,
+        isGuest,
+      },
+    }),
+
+  clearSession: () => set({ session: { ...anonymousSession }, cart: null }),
+
+  setCart: (cart) => {
+    const current = get().cart;
+    if (current && current.cart_id === cart.cart_id && cart.version < current.version) {
+      return;
+    }
+    set({ cart });
+  },
+
+  clearCart: () => set({ cart: null }),
+
+  showSubtitle: (line) =>
+    set((state) => {
+      const entry: SubtitleLine = { ...line, id: nextId++ };
+      const history = line.isFinal
+        ? [...state.subtitleHistory, entry].slice(-SUBTITLE_HISTORY_LIMIT)
+        : state.subtitleHistory;
+      return { subtitle: entry, subtitleHistory: history };
+    }),
+
+  appendAgentSubtitle: (responseId, text, isFinal) =>
+    set((state) => {
+      const current = state.subtitle;
+      const continuing =
+        current !== null &&
+        current.speaker === "agent" &&
+        current.responseId === responseId &&
+        !current.isFinal;
+      const joined = continuing ? `${current.text} ${text}`.trim() : text.trim();
+      const entry: SubtitleLine = {
+        id: continuing ? current.id : nextId++,
+        speaker: "agent",
+        text: joined,
+        isFinal,
+        responseId,
+      };
+      let history = state.subtitleHistory;
+      if (isFinal) {
+        history = [...history.filter((h) => h.id !== entry.id), entry].slice(
+          -SUBTITLE_HISTORY_LIMIT,
+        );
+      }
+      return { subtitle: entry, subtitleHistory: history };
+    }),
+
+  clearSubtitle: () => set({ subtitle: null }),
+
+  setAccessibilityMode: (enabled) => set({ accessibilityMode: enabled }),
+  setHighContrast: (enabled) => set({ highContrast: enabled }),
+  setLanguage: (language) => set({ language }),
+  setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
+  setPerformanceMode: (performanceMode) => set({ performanceMode }),
+
+  setDevicePermission: (device, state) =>
+    set((current) => ({
+      devicePermissions: { ...current.devicePermissions, [device]: state },
+    })),
+
+  notify: (message, level = "info") => {
+    const id = nextId++;
+    set((state) => ({
+      toasts: [...state.toasts, { id, level, message }].slice(-TOAST_LIMIT),
+    }));
+    return id;
+  },
+
+  dismissToast: (id) =>
+    set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) })),
+
+  setUnity: (patch) => set((state) => ({ unity: { ...state.unity, ...patch } })),
+  setLayout: (layout) => set({ layout }),
+  setAssistant: (patch) =>
+    set((state) => ({ assistant: { ...state.assistant, ...patch } })),
+
+  setPlayer: (player) => {
+    const current = get().player;
+    // The player moves several times a second; only publish real changes.
+    if (
+      current.aisle !== player.aisle ||
+      current.gazeProductId !== player.gazeProductId
+    ) {
+      set({ player });
+    }
+  },
+
+  openInspector: (productId) =>
+    set((state) => ({ ui: { ...state.ui, inspectorProductId: productId } })),
+  closeInspector: () =>
+    set((state) => ({ ui: { ...state.ui, inspectorProductId: null } })),
+  openCheckout: () => set((state) => ({ ui: { ...state.ui, checkoutOpen: true } })),
+  closeCheckout: () => set((state) => ({ ui: { ...state.ui, checkoutOpen: false } })),
+  setLastOrder: (lastOrder) => set({ lastOrder }),
+
+  reset: () => set({ ...initialData() }),
+}));
+
+// --- Selectors -----------------------------------------------------------------
+
+export const selectIsAuthenticated = (state: StoreState): boolean =>
+  state.session.status === "authenticated";
+
+export const selectCartItemCount = (state: StoreState): number =>
+  state.cart?.item_count ?? 0;
+
+/** True when the voice/camera path is not usable and the text/upload fallback
+ * should be offered. */
+export const selectNeedsFallback = (state: StoreState): boolean => {
+  const { microphone, camera } = state.devicePermissions;
+  const blocked = (device: DeviceState): boolean =>
+    device === "denied" || device === "unavailable";
+  return blocked(microphone) || blocked(camera);
+};
