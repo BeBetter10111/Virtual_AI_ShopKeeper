@@ -64,7 +64,13 @@ export function FallbackChatPanel({ sendText, children }: Props) {
         onClick={() => sendText(suggestion, wantAudio)}>{suggestion}</button>)}</div>}
     <form className="composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
       <textarea aria-label={t.message} placeholder={t.messagePlaceholder} value={text} maxLength={1000} rows={1} required
-        onChange={(event) => setText(event.target.value)} />
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          // An input method uses Enter to accept a word; that must not send the message.
+          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          send();
+        }} />
       <button className="primary" disabled={!connected || !text.trim()}>{t.send}</button>
     </form>
     <label className="check"><input type="checkbox" checked={wantAudio}
