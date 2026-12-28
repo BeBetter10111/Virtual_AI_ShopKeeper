@@ -64,7 +64,8 @@ export function OnboardingGate() {
           }}>
             <label>{t.email} <input type="email" name="email" autoComplete="email" required /></label>
             <label>{t.password} <input type="password" name="password" autoComplete={register ? "new-password" : "current-password"}
-              required minLength={register ? 8 : undefined} /></label>
+              required minLength={register ? 8 : undefined} aria-describedby={register ? "password-hint" : undefined} /></label>
+            {register && <p className="hint" id="password-hint">{t.passwordHint}</p>}
             <div className="controls">
               <button disabled={busy}>{register ? t.register : t.signIn}</button>
               <button type="button" className="quiet" disabled={busy} onClick={() => setRegister(!register)}>
