@@ -4,9 +4,11 @@ import { unityBridge } from "../bridge/unityBridge";
 import { useUnityHost } from "../hooks/useUnityHost";
 import { getText, useText } from "../i18n";
 import { useStore } from "../store/useStore";
-import { matchesQuery } from "../utils/catalog";
+import { matchesQuery, sortProducts, type SortOrder } from "../utils/catalog";
 import { productKind } from "../utils/productLook";
 import { ProductArt } from "./ProductArt";
+
+const SORT_ORDERS: readonly SortOrder[] = ["default", "price-asc", "price-desc", "name"];
 
 interface Props {
   layout: StoreLayout;
@@ -19,6 +21,7 @@ export function StoreViewport({ layout, query, clearQuery }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [retry, setRetry] = useState(0);
   const [filter, setFilter] = useState<string | null>(null);
+  const [order, setOrder] = useState<SortOrder>("default");
   const { progress, status } = useStore((state) => state.unity);
   const openInspector = useStore((state) => state.openInspector);
   useUnityHost(canvas, layout, retry);
@@ -37,9 +40,9 @@ export function StoreViewport({ layout, query, clearQuery }: Props) {
     const kind = productKind(shelf.waypoint_id);
     return kind ? `${name} ${getText("vi").kinds[kind]} ${getText("en").kinds[kind]}` : name;
   };
-  const products = visible.flatMap((shelf) => shelf.products
+  const products = sortProducts(visible.flatMap((shelf) => shelf.products
     .filter((product) => matchesQuery(words(shelf, product.name), query))
-    .map((product) => ({ ...product, shelf })));
+    .map((product) => ({ ...product, shelf }))), order);
 
   return (
     <section className="storefront" aria-label={t.store3d}>
@@ -54,6 +57,11 @@ export function StoreViewport({ layout, query, clearQuery }: Props) {
       </div>
       <div className="catalog-heading" id="catalog" tabIndex={-1}>
         <h2>{t.products} <span className="hint" role="status">{t.resultCount(products.length)}</span></h2>
+        <label className="inline"><span>{t.sort}</span>
+          <select value={order} onChange={(event) =>
+            setOrder(SORT_ORDERS.find((item) => item === event.target.value) ?? "default")}>
+            {SORT_ORDERS.map((item) => <option key={item} value={item}>{t.sortOrders[item]}</option>)}
+          </select></label>
         <div className="chips" role="group" aria-label={t.filter}>
           <button className="chip" aria-pressed={!filter} onClick={() => setFilter(null)}>{t.all}</button>
           {shelves.map((shelf) => <button key={shelf.waypoint_id} className="chip"
