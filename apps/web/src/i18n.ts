@@ -6,6 +6,19 @@ import { useStore, type Language } from "./store/useStore";
 const en = {
   tagline: "Browse the shelves, ask the shopkeeper, or search with a photo.",
   language: "Language",
+  // Entrance
+  enterGuest: "Enter as guest",
+  guestHint: "No account needed.",
+  accountToggle: "Sign in or create an account",
+  signIn: "Sign in",
+  register: "Create account",
+  haveAccount: "I already have an account",
+  needAccount: "I need an account",
+  email: "Email",
+  password: "Password",
+  passwordHint: "At least 8 characters",
+  signInFailed: "That email and password do not match.",
+  registerFailed: "Could not create the account. Check the email, or sign in if you already have one.",
 };
 
 export type Text = typeof en;
@@ -13,6 +26,18 @@ export type Text = typeof en;
 const vi: Text = {
   tagline: "Dạo các kệ hàng, hỏi người bán hoặc tìm bằng ảnh.",
   language: "Ngôn ngữ",
+  enterGuest: "Vào cửa hàng ngay",
+  guestHint: "Không cần tài khoản.",
+  accountToggle: "Đăng nhập hoặc tạo tài khoản",
+  signIn: "Đăng nhập",
+  register: "Tạo tài khoản",
+  haveAccount: "Mình đã có tài khoản",
+  needAccount: "Mình chưa có tài khoản",
+  email: "Email",
+  password: "Mật khẩu",
+  passwordHint: "Ít nhất 8 ký tự",
+  signInFailed: "Email hoặc mật khẩu không đúng.",
+  registerFailed: "Chưa tạo được tài khoản. Kiểm tra lại email, hoặc đăng nhập nếu bạn đã có tài khoản.",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
