@@ -1172,3 +1172,34 @@ describe("catalog search", () => {
     expect([names("default"), names("price-asc"), names("price-desc"), names("name")]).toEqual(["BCA", "CBA", "ABC", "ABC"]);
   });
 });
+
+describe("account requests", () => {
+  it("replaces the token after an upgrade and a password change", async () => {
+    useStore.getState().setSession(session, true);
+    const calls: [string, unknown, string | null][] = [];
+    let token = 0;
+    const client = new ApiClient({
+      baseUrl: "/api/v1",
+      fetchImpl: (url, init) => {
+        calls.push([String(url), JSON.parse(String(init?.body)), new Headers(init?.headers).get("Authorization")]);
+        return Promise.resolve(new Response(JSON.stringify({ ...session, access_token: `new-${++token}` })));
+      },
+    });
+    await client.upgradeGuest("Me@Example.com", "longenough");
+    expect(useStore.getState().session).toMatchObject({ accessToken: "new-1", isGuest: false, email: "me@example.com" });
+    await client.changePassword("longenough", "even-longer");
+    expect(useStore.getState().session).toMatchObject({ accessToken: "new-2", isGuest: false, email: "me@example.com" });
+    expect(calls).toEqual([
+      ["/api/v1/auth/upgrade", { email: "Me@Example.com", password: "longenough" }, "Bearer tok-123"],
+      ["/api/v1/auth/password", { current_password: "longenough", new_password: "even-longer" }, "Bearer new-1"],
+    ]);
+  });
+
+  it("stays signed in when the current password is wrong", async () => {
+    useStore.getState().setSession(session, false, "me@example.com");
+    const body = { error: { code: "VALIDATION_ERROR", message: "x", details: { field: "current_password" } } };
+    const client = new ApiClient({ fetchImpl: () => Promise.resolve(new Response(JSON.stringify(body), { status: 422 })) });
+    await expect(client.changePassword("bad", "even-longer")).rejects.toMatchObject({ details: { field: "current_password" } });
+    expect(useStore.getState().session.accessToken).toBe("tok-123");
+  });
+});
