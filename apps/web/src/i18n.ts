@@ -19,6 +19,19 @@ const en = {
   passwordHint: "At least 8 characters",
   signInFailed: "That email and password do not match.",
   registerFailed: "Could not create the account. Check the email, or sign in if you already have one.",
+  // Header
+  connection: {
+    idle: "Shopkeeper offline",
+    connecting: "Connecting…",
+    connected: "Shopkeeper online",
+    reconnecting: "Reconnecting…",
+    disconnected: "Shopkeeper offline",
+  },
+  accessibility: "Accessibility",
+  accessibilityMode: "Accessibility mode",
+  highContrast: "High contrast",
+  cart: "Cart",
+  leave: "Leave store",
 };
 
 export type Text = typeof en;
@@ -38,6 +51,18 @@ const vi: Text = {
   passwordHint: "Ít nhất 8 ký tự",
   signInFailed: "Email hoặc mật khẩu không đúng.",
   registerFailed: "Chưa tạo được tài khoản. Kiểm tra lại email, hoặc đăng nhập nếu bạn đã có tài khoản.",
+  connection: {
+    idle: "Người bán chưa trực tuyến",
+    connecting: "Đang kết nối…",
+    connected: "Người bán đang trực tuyến",
+    reconnecting: "Đang kết nối lại…",
+    disconnected: "Người bán chưa trực tuyến",
+  },
+  accessibility: "Hỗ trợ tiếp cận",
+  accessibilityMode: "Chế độ hỗ trợ tiếp cận",
+  highContrast: "Tương phản cao",
+  cart: "Giỏ hàng",
+  leave: "Rời cửa hàng",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
