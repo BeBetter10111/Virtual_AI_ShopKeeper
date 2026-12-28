@@ -214,6 +214,29 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .entrance-form .hint { margin-top: .35rem; }
 .entrance-form details form { margin-top: .75rem; }
 
+/* Header */
+::placeholder { color: var(--muted); opacity: 1; }
+.app { min-height: 100vh; color: var(--ink); background: var(--page); }
+.app header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem 1.5rem;
+  padding: .7rem clamp(1rem, 3vw, 2.5rem);
+  background: var(--tint);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem; }
+.connection { display: inline-flex; align-items: center; gap: .45rem; font-size: .9rem; }
+.connection::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; border: 2px solid var(--muted); }
+.connection.connected::before { border-color: #2c8a5b; background: #2c8a5b; }
+.connection.connecting::before, .connection.reconnecting::before { border-color: #b57a00; background: #b57a00; }
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.only-narrow { display: none; }
 /* Page */
 .store-grid {
   display: grid;
