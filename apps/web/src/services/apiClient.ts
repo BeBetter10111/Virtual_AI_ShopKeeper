@@ -2,6 +2,7 @@ import type {
   ApiErrorCode,
   CartSummary,
   Order,
+  OrderHistory,
   ProductDetail,
   SessionRequest,
   SessionResponse,
@@ -440,6 +441,15 @@ export class ApiClient {
       store.clearCart();
     }
     return order;
+  }
+
+  /** The shopper's latest orders, newest first. */
+  getOrders(): Promise<OrderHistory> {
+    return this.request({
+      method: "GET",
+      path: "/orders",
+      parse: parseWithKeys<OrderHistory>("order history", ["orders"]),
+    });
   }
 
   getOrder(orderId: string): Promise<Order> {
