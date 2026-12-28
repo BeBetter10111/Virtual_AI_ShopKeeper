@@ -28,7 +28,7 @@ import {
   selectNeedsFallback,
   useStore,
 } from "./store/useStore";
-import { productKind } from "./utils/productLook";
+import { productColor, productKind } from "./utils/productLook";
 
 // --- Fixtures ----------------------------------------------------------------------
 
@@ -1054,5 +1054,12 @@ describe("product illustrations", () => {
     expect(productKind("WP_AISLE_03_PANTS")).toBe("pants");
     expect(productKind("WP_AISLE_04_SHOES")).toBe("shoes");
     expect(productKind("WP_CHECKOUT")).toBeNull();
+  });
+
+  it("reads the color from the name, with a neutral default", () => {
+    expect(productColor("Brick Red Cotton Shirt")).toBe("#a83232");
+    expect(productColor("Red Flannel Shirt")).toBe("#b22222");
+    expect(productColor("Denim Jacket")).not.toBe(productColor("Blue Oxford Shirt"));
+    expect(productColor("Mystery Hat")).toBe("#7f6f5e");
   });
 });
