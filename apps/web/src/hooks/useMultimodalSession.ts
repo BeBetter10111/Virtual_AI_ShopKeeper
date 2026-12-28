@@ -1,6 +1,7 @@
 import type { CvFrameRoiMessage, ServerMessage } from "@contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { unityBridge } from "../bridge/unityBridge";
+import { getText } from "../i18n";
 import { AudioStreamer, type AudioMode } from "../services/audioStreamer";
 import { SessionSocket } from "../services/wsClient";
 import { useStore } from "../store/useStore";
@@ -117,7 +118,7 @@ export function useMultimodalSession() {
           break;
         case "CV_QUALITY_WARNING":
           store().notify(message.payload.warning === "LOW_LIGHT"
-            ? "Move the item into better light." : "Move the item away from direct light.", "warning");
+            ? getText().lowLight : getText().overexposed, "warning");
           break;
         case "ERROR":
           store().setAssistant({ thinking: false });
