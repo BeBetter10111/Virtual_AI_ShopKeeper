@@ -37,7 +37,7 @@ class AuthError(Exception):
 
 
 class RegistrationError(Exception):
-    """Invalid registration data (HTTP 422)."""
+    """Invalid registration or account data (HTTP 422)."""
 
     code: c.ApiErrorCode = "VALIDATION_ERROR"
     status_code: int = 422
@@ -185,16 +185,20 @@ async def start_guest_session(
     return await _open_session(db, user, settings)
 
 
-async def register_user(
-    db: AsyncSession, request: c.RegisterRequest, settings: Settings
-) -> c.SessionResponse:
-    email = normalize_email(request.email)
+async def _available_email(db: AsyncSession, raw: str) -> str:
+    email = normalize_email(raw)
     if not EMAIL_PATTERN.match(email):
         raise RegistrationError("Email address is not valid.", "email")
     taken = await db.scalar(select(User.id).where(User.email == email))
     if taken is not None:
         raise RegistrationError("Email is already registered.", "email")
+    return email
 
+
+async def register_user(
+    db: AsyncSession, request: c.RegisterRequest, settings: Settings
+) -> c.SessionResponse:
+    email = await _available_email(db, request.email)
     user = User(
         email=email,
         password_hash=await hash_password(request.password),
