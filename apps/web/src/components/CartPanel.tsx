@@ -2,10 +2,13 @@ import { useState } from "react";
 import { useText } from "../i18n";
 import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
+import { productKind } from "../utils/productLook";
+import { ProductArt } from "./ProductArt";
 
 export function CartPanel() {
   const { t, price } = useText();
   const cart = useStore((state) => state.cart);
+  const layout = useStore((state) => state.layout);
   const openCheckout = useStore((state) => state.openCheckout);
   const order = useStore((state) => state.lastOrder);
   const [busy, setBusy] = useState(false);
@@ -22,11 +25,17 @@ export function CartPanel() {
     }
   }
 
+  const kindOf = (productId: string) => {
+    const shelf = layout?.shelves.find(({ products }) => products.some((item) => item.product_id === productId));
+    return shelf ? productKind(shelf.waypoint_id) : null;
+  };
+
   return <section className="panel" id="cart" tabIndex={-1} aria-label={t.yourCart}>
     <h2>{t.yourCart}{cart?.item_count ? <span className="count">{cart.item_count}</span> : null}</h2>
     {order && <p className="notice" role="status"><strong>{t.orderConfirmed}</strong> {t.orderReference}: <code>{order.order_id}</code></p>}
     {!cart?.items.length ? <div className="empty"><strong>{t.cartEmpty}</strong><p>{t.cartEmptyHint}</p></div> : <>
       <ul className="cart-items">{cart.items.map((item) => <li key={item.variant_id}>
+        <ProductArt name={item.name} kind={kindOf(item.product_id)} />
         <div className="cart-line">
           <strong>{item.name}</strong>
           <strong>{price(item.unit_price * item.quantity)}</strong>
