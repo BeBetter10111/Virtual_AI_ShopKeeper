@@ -322,6 +322,13 @@ h3 { margin: 0; font-size: 1rem; }
 .setting legend { float: left; padding: 0; font-weight: 600; }
 .setting label.inline { justify-content: space-between; font-weight: 600; }
 .setting select { font-weight: 400; }
+.segments { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--control); border-radius: .5rem; }
+.segments label { position: relative; display: block; }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segments span { display: grid; place-items: center; min-height: 2.5rem; padding: 0 .4rem; border-radius: .4rem; }
+.segments input:checked + span { color: var(--on-accent); background: var(--accent); font-weight: 600; }
+.segments input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.setting:disabled .segments { opacity: .55; }
 
 @media (max-width: 62rem) {
   .store-grid { grid-template-columns: minmax(0, 1fr); }
