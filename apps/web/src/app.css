@@ -329,6 +329,15 @@ h3 { margin: 0; font-size: 1rem; }
 .segments input:checked + span { color: var(--on-accent); background: var(--accent); font-weight: 600; }
 .segments input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .setting:disabled .segments { opacity: .55; }
+.email { overflow-wrap: anywhere; }
+.entries > li { padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.entries > li:first-child { padding-top: 0; }
+.entry { display: grid; gap: .1rem; overflow-wrap: anywhere; }
+.entry-warning p, .entry-error p { color: var(--danger); }
+.tag { margin-right: .5rem; padding: .05rem .45rem; border-radius: .3rem; color: var(--on-accent); background: var(--accent); font-size: .78rem; font-weight: 600; }
+.order-heading { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.order-detail { display: grid; gap: .5rem; padding: .4rem 0 0 1rem; }
+.order-detail li { display: flex; justify-content: space-between; gap: 1rem; }
 
 @media (max-width: 62rem) {
   .store-grid { grid-template-columns: minmax(0, 1fr); }
