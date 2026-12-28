@@ -372,13 +372,23 @@ const PRICE: Record<Language, Intl.NumberFormat> = {
   vi: new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }),
 };
 
+const DATE_TIME: Record<Language, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }),
+  vi: new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }),
+};
+
 export const getText = (language: Language = useStore.getState().language): Text => TEXT[language];
 
 export const formatPrice = (amount: number, language: Language): string =>
   PRICE[language].format(amount);
 
-/** Labels and price format for the language the shopper selected. */
+/** Labels, price and date formats for the language the shopper selected. */
 export function useText() {
   const language = useStore((state) => state.language);
-  return { t: TEXT[language], price: (amount: number) => formatPrice(amount, language), language };
+  return {
+    t: TEXT[language],
+    price: (amount: number) => formatPrice(amount, language),
+    dateTime: (value: string | number) => DATE_TIME[language].format(new Date(value)),
+    language,
+  };
 }
