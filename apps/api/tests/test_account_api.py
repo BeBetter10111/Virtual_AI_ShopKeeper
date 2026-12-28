@@ -174,3 +174,9 @@ async def test_password_attempts_are_limited_per_user(client: AsyncClient) -> No
     assert limited.status_code == 429
     assert limited.json()["error"]["code"] == "RATE_LIMITED"
     assert (await post(client, "/auth/password", right, other)).status_code == 200
+
+
+async def test_guest_has_no_password_to_change(client: AsyncClient) -> None:
+    session = await guest(client)
+    body = {"current_password": OLD, "new_password": NEW}
+    assert (await post(client, "/auth/password", body, session)).status_code == 422
