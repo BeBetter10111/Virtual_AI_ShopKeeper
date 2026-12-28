@@ -4,6 +4,13 @@ const LINE = { fill: "none", stroke: "#10231e", strokeOpacity: 0.45, strokeWidth
 const SHADE = { fill: "#000", fillOpacity: 0.16 } as const;
 
 function shape(kind: ProductKind) {
+  if (kind === "pants") {
+    return <>
+      <path d="M38 18h44l8 84H67l-7-52-7 52H30z" />
+      <path d="M37 18h46l1 9H36z" {...SHADE} />
+      <path d="M38 18h44l8 84H67l-7-52-7 52H30zM36 27h48M60 27v23M41 27c0 8-2 11-6 13M79 27c0 8 2 11 6 13" {...LINE} />
+    </>;
+  }
   if (kind === "jacket") {
     const hem = 94;
     return <>
