@@ -384,19 +384,25 @@ h3 { margin: 0; font-size: 1rem; }
 
 @media (max-width: 62rem) {
   .store-grid { grid-template-columns: minmax(0, 1fr); }
-  .only-narrow { display: inline-block; }
+  .only-stacked { display: block; }
 }
 @media (max-width: 40rem) {
-  html { scroll-padding-top: 1rem; }
+  :root { --rail: 0px; }
+  html { scroll-padding: 1rem 0 6rem; }
+  .app { display: block; padding-bottom: 4.5rem; }
   .app header { position: static; }
+  .search { flex-basis: 100%; max-width: none; }
+  .rail { position: fixed; inset: auto 0 0; display: block; height: auto; padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); }
+  .rail ul { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; }
+  .rail .only-wide { display: none; }
+  .only-phone { display: block; }
+  .toasts { bottom: 5rem; }
+  .drawer { border: 0; }
+  .favorite { top: .5rem; right: .5rem; }
   .entrance { grid-template-columns: 1fr; margin: 1rem auto; }
-  .header-actions { width: 100%; gap: .5rem .4rem; }
-  .header-actions .inline > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .header-actions button, .menu > summary { padding-inline: .7rem; }
   .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
-  .menu-body { right: auto; left: 0; }
-  button, select, summary, .stepper button { min-height: 2.75rem; }
-  .stepper button { width: 2.75rem; }
+  button, select, summary, .stepper button, .icon-button { min-height: 2.75rem; }
+  .stepper button, .icon-button { width: 2.75rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
