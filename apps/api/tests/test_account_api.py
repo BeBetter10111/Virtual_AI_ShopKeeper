@@ -7,6 +7,7 @@ import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.config import get_settings
 from app.schemas.contracts import OrderHistory, SessionResponse
 from app.services import auth_service
 from scripts.seed_store import seed
@@ -180,3 +181,14 @@ async def test_guest_has_no_password_to_change(client: AsyncClient) -> None:
     session = await guest(client)
     body = {"current_password": OLD, "new_password": NEW}
     assert (await post(client, "/auth/password", body, session)).status_code == 422
+
+
+async def test_account_token_without_password_tag_is_rejected(
+    client: AsyncClient,
+) -> None:
+    session = await register(client)
+    claims = auth_service.decode_access_token(session["access_token"], get_settings())
+    untagged = auth_service.create_access_token(
+        claims.user_id, claims.session_id, get_settings()
+    )
+    assert await cart_status(client, {"access_token": untagged}) == 401
