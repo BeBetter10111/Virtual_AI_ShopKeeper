@@ -118,6 +118,11 @@ class UpgradeRequest(ContractModel):
     password: Annotated[str, Field(min_length=8)]
 
 
+class PasswordChangeRequest(ContractModel):
+    current_password: str
+    new_password: Annotated[str, Field(min_length=8)]
+
+
 class SessionResponse(ContractModel):
     access_token: str
     session_id: str
