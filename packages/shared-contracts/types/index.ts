@@ -206,6 +206,17 @@ export interface Order {
   items: CartItem[];
 }
 
+export interface OrderHistoryEntry {
+  order: Order;
+  /** ISO 8601, with time zone. */
+  created_at: string;
+}
+
+/** Newest first. */
+export interface OrderHistory {
+  orders: OrderHistoryEntry[];
+}
+
 // ---------------------------------------------------------------------------
 // Unity bridge
 // ---------------------------------------------------------------------------
