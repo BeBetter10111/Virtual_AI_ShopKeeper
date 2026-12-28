@@ -75,6 +75,16 @@ const en = {
   cameraSearchFailed: "Camera search could not start. Try uploading a photo.",
   lowLight: "Move the item into better light.",
   overexposed: "Move the item away from direct light.",
+  // Photo search
+  photoSearch: "Search with a photo",
+  photo: "Product photo",
+  photoQuery: "What are you looking for? (optional)",
+  findMatches: "Find matches",
+  searching: "Searching…",
+  betterPhoto: "Try a better-lit photo.",
+  noMatches: "No matching products. Try another photo.",
+  detectedColor: (color: string) => `Main color: ${color}`,
+  outOfStock: "Out of stock",
 };
 
 export type Text = typeof en;
@@ -146,6 +156,15 @@ const vi: Text = {
   cameraSearchFailed: "Chưa mở được tìm kiếm bằng camera. Bạn hãy thử tải ảnh lên.",
   lowLight: "Bạn đưa món đồ ra chỗ sáng hơn nhé.",
   overexposed: "Bạn tránh để ánh sáng chiếu thẳng vào món đồ nhé.",
+  photoSearch: "Tìm bằng ảnh",
+  photo: "Ảnh sản phẩm",
+  photoQuery: "Bạn đang tìm gì? (không bắt buộc)",
+  findMatches: "Tìm sản phẩm",
+  searching: "Đang tìm…",
+  betterPhoto: "Bạn thử ảnh sáng rõ hơn nhé.",
+  noMatches: "Không có sản phẩm phù hợp. Bạn thử ảnh khác nhé.",
+  detectedColor: (color) => `Màu chính: ${color}`,
+  outOfStock: "Hết hàng",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
