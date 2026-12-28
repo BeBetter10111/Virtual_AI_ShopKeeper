@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from "react";
+import { useDarkMode } from "../hooks/useAppearance";
 import { useText } from "../i18n";
 import { api, ApiClientError, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
+import { Icon } from "./Icon";
 import { LanguageSelect } from "./LanguageSelect";
 import { ProductArt } from "./ProductArt";
 
 export function OnboardingGate() {
   const { t } = useText();
+  const dark = useDarkMode();
+  const highContrast = useStore((state) => state.highContrast);
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -48,7 +52,11 @@ export function OnboardingGate() {
         </div>
       </div>
       <div className="entrance-form">
-        <LanguageSelect />
+        <div className="entrance-tools">
+          <LanguageSelect />
+          {!highContrast && <button className="icon-button" aria-label={dark ? t.lightMode : t.darkMode}
+            onClick={() => useStore.getState().setTheme(dark ? "light" : "dark")}><Icon name={dark ? "sun" : "moon"} /></button>}
+        </div>
         <div>
           <button className="primary wide" disabled={busy} onClick={() => void enter("guest")}>{t.enterGuest}</button>
           <p className="hint">{t.guestHint}</p>
