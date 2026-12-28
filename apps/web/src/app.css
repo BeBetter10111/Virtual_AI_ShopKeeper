@@ -372,3 +372,15 @@ dialog > * + * { margin-top: .8rem; }
   .store-grid { grid-template-columns: minmax(0, 1fr); }
   .only-narrow { display: inline-block; }
 }
+@media (max-width: 40rem) {
+  html { scroll-padding-top: 1rem; }
+  .app header { position: static; }
+  .entrance { grid-template-columns: 1fr; margin: 1rem auto; }
+  .header-actions { width: 100%; gap: .5rem .4rem; }
+  .header-actions .inline > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .header-actions button, .menu > summary { padding-inline: .7rem; }
+  .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  .menu-body { right: auto; left: 0; }
+  button, select, summary, .stepper button { min-height: 2.75rem; }
+  .stepper button { width: 2.75rem; }
+}
