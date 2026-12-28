@@ -13,6 +13,7 @@ from scripts.seed_store import seed
 BASE = "/api/v1"
 EMAIL = "shopper@example.com"
 OLD = "first-password"
+NEW = "second-password"
 CHECKOUT = {
     "shipping_info": {"full_name": "Test", "address": "Example", "phone": "1234"},
     "payment_method": "SIMULATED",
@@ -97,3 +98,24 @@ async def test_upgrade_keeps_user_session_cart_and_orders(
     signed_in = await login(client, OLD)
     assert signed_in.status_code == 200
     assert signed_in.json()["user_id"] == before["user_id"]
+
+
+async def test_upgrade_rejects_bad_email_taken_email_and_accounts(
+    client: AsyncClient,
+) -> None:
+    account = await register(client)
+    visitor = await guest(client)
+    for email, password in (
+        ("nope", OLD),
+        ("SHOPPER@example.com", OLD),
+        ("new@example.com", "short"),
+    ):
+        body = {"email": email, "password": password}
+        response = await post(client, "/auth/upgrade", body, visitor)
+        assert response.status_code == 422, email
+    body = {"email": "other@example.com", "password": NEW}
+    response = await post(client, "/auth/upgrade", body, account)
+    assert response.status_code == 422
+    # Nothing changed for either of them.
+    assert await cart_status(client, visitor) == 200
+    assert (await login(client, OLD)).status_code == 200
