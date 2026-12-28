@@ -33,7 +33,8 @@ export function CheckoutDialog() {
     setBusy(true);
     setError("");
     try {
-      await api.checkout(shipping);
+      const order = await api.checkout(shipping);
+      useStore.getState().notify(t.orderPlaced(order.order_id), "success", "orders");
       close();
     } catch (failure) {
       setError(describeError(failure));
