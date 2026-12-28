@@ -52,6 +52,7 @@ CHECKOUT_WAYPOINT_ID = "WP_CHECKOUT"
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # fallback image upload limit
 MAX_QUERY_TEXT_CHARS = 200
 VISUAL_SEARCH_PER_MINUTE = 10  # per user; each upload costs a model pass
+PASSWORD_CHANGES_PER_MINUTE = 5  # per user; slows down guessing the old password
 
 SERVICE_ERRORS = (AuthError, RegistrationError, CartError)
 
@@ -187,6 +188,25 @@ async def upgrade_guest(
     body: c.UpgradeRequest, user: CurrentUser, db: DbSession, settings: AppSettings
 ) -> c.SessionResponse:
     return await auth_service.upgrade_guest(
+        db, user.user_id, user.session_id, body, settings
+    )
+
+
+@router.post("/auth/password")
+async def change_password(
+    body: c.PasswordChangeRequest,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: Annotated[Redis, Depends(get_redis)],
+) -> c.SessionResponse:
+    await _enforce_rate_limit(
+        redis_client,
+        f"ratelimit:password:{user.user_id}",
+        PASSWORD_CHANGES_PER_MINUTE,
+        "Too many password attempts. Try again in a minute.",
+    )
+    return await auth_service.change_password(
         db, user.user_id, user.session_id, body, settings
     )
 
