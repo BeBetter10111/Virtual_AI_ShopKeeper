@@ -6,6 +6,7 @@ import { FallbackChatPanel } from "./components/FallbackChatPanel";
 import { OnboardingGate } from "./components/OnboardingGate";
 import { StoreViewport } from "./components/StoreViewport";
 import { useCartSync } from "./hooks/useCartSync";
+import { useText } from "./i18n";
 import { useMultimodalSession } from "./hooks/useMultimodalSession";
 import { useWebcamVision } from "./hooks/useWebcamVision";
 import { api } from "./services/apiClient";
@@ -17,6 +18,7 @@ const ProductInspector3D = lazy(() => import("./components/ProductInspector3D").
 ));
 
 function Store({ sessionId }: { sessionId: string }) {
+  const { t } = useText();
   const layout = useStore((state) => state.layout);
   const { inspectorProductId, checkoutOpen } = useStore((state) => state.ui);
   const permissions = useStore((state) => state.devicePermissions);
@@ -49,10 +51,10 @@ function Store({ sessionId }: { sessionId: string }) {
         <div>
           {layout && <StoreViewport layout={layout} />}
           {!layout && <div className="panel" role="status">
-            {layoutError ? <><p>The product catalog could not be loaded.</p><button onClick={() => {
+            {layoutError ? <><p>{t.catalogFailed}</p><button onClick={() => {
               setLayoutError(false);
               setRetry((value) => value + 1);
-            }}>Retry catalog</button></> : <p>Loading the catalog…</p>}
+            }}>{t.catalogRetry}</button></> : <p>{t.catalogLoading}</p>}
           </div>}
         </div>
         <aside>
@@ -88,7 +90,7 @@ function Store({ sessionId }: { sessionId: string }) {
           <CartPanel />
         </aside>
       </main>
-      {inspectorProductId && !checkoutOpen && <Suspense fallback={<p role="status">Opening product details…</p>}>
+      {inspectorProductId && !checkoutOpen && <Suspense fallback={<p role="status">{t.productLoading}</p>}>
         <ProductInspector3D key={inspectorProductId} productId={inspectorProductId} />
       </Suspense>}
       {checkoutOpen && <CheckoutDialog />}
