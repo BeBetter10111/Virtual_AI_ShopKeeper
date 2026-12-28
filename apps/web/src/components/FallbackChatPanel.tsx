@@ -1,5 +1,5 @@
 import type { VisualSearchResponse } from "@contracts";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useText } from "../i18n";
 import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
@@ -17,12 +17,17 @@ export function FallbackChatPanel({ sendText, children }: Props) {
   const thinking = useStore((state) => state.assistant.thinking);
   const camera = useStore((state) => state.devicePermissions.camera);
   const openInspector = useStore((state) => state.openInspector);
+  const log = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
   const [wantAudio, setWantAudio] = useState(false);
   const [results, setResults] = useState<VisualSearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
   const connected = connection === "connected";
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [history, thinking]);
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +53,7 @@ export function FallbackChatPanel({ sendText, children }: Props) {
 
   return <section className="panel" id="assistant" tabIndex={-1} aria-label={t.assistant}>
     <h2>{t.assistant}</h2>
-    <div className="chat-log" role="log" aria-live="polite" aria-label={t.conversation} tabIndex={0}>
+    <div className="chat-log" ref={log} role="log" aria-live="polite" aria-label={t.conversation} tabIndex={0}>
       {!history.length && <p className="bubble">{t.greeting}</p>}
       {history.map((line) => <p key={line.id} className={line.speaker === "user" ? "bubble mine" : "bubble"}>
         <span className="sr-only">{line.speaker === "user" ? t.you : t.shopkeeper}: </span>{line.text}</p>)}
