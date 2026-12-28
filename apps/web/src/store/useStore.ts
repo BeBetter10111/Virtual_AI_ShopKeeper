@@ -51,6 +51,13 @@ export interface Toast {
   message: string;
 }
 
+/** One line in the notifications panel. */
+export interface Notice extends Toast {
+  /** Epoch milliseconds. */
+  at: number;
+  read: boolean;
+}
+
 export interface UnityState {
   status: UnityStatus;
   /** 0 to 1, while loading. */
@@ -77,6 +84,7 @@ export interface UiState {
 
 const SUBTITLE_HISTORY_LIMIT = 30;
 const TOAST_LIMIT = 5;
+const NOTICE_LIMIT = 50;
 
 export interface StoreState extends Preferences {
   session: SessionState;
@@ -87,6 +95,8 @@ export interface StoreState extends Preferences {
   performanceMode: PerformanceMode;
   devicePermissions: Record<Device, DeviceState>;
   toasts: Toast[];
+  /** Oldest first. */
+  notices: Notice[];
   unity: UnityState;
   layout: StoreLayout | null;
   assistant: AssistantState;
@@ -113,7 +123,13 @@ export interface StoreState extends Preferences {
   setConnectionStatus: (status: ConnectionStatus) => void;
   setPerformanceMode: (mode: PerformanceMode) => void;
   setDevicePermission: (device: Device, state: DeviceState) => void;
-  notify: (message: string, level?: ToastLevel) => number;
+  /**
+   * Records a notice and shows it as a pop-up. A group the shopper turned off is only
+   * recorded; messages without a group, such as errors, always pop up.
+   */
+  notify: (message: string, level?: ToastLevel, group?: NoticeGroup) => number;
+  markNoticesRead: () => void;
+  clearNotices: () => void;
   dismissToast: (id: number) => void;
   setUnity: (patch: Partial<UnityState>) => void;
   setLayout: (layout: StoreLayout | null) => void;
@@ -136,7 +152,7 @@ type StateData = Omit<
   | "setDevicePermission" | "notify" | "dismissToast" | "setUnity" | "setLayout"
   | "setAssistant" | "setPlayer" | "setPlayerPosition" | "openInspector" | "closeInspector"
   | "openCheckout" | "closeCheckout" | "setLastOrder" | "reset"
-  | "setTheme" | "setPopup" | "toggleFavorite"
+  | "setTheme" | "setPopup" | "toggleFavorite" | "markNoticesRead" | "clearNotices"
 >;
 
 const anonymousSession: SessionState = {
@@ -159,6 +175,7 @@ function initialData(): StateData {
     performanceMode: "normal",
     devicePermissions: { microphone: "unknown", camera: "unknown" },
     toasts: [],
+    notices: [],
     unity: { status: "idle", progress: 0, error: null },
     layout: null,
     assistant: { activeResponseId: null, speaking: false, thinking: false },
@@ -256,13 +273,23 @@ export const useStore = create<StoreState>()((set, get) => ({
       devicePermissions: { ...current.devicePermissions, [device]: state },
     })),
 
-  notify: (message, level = "info") => {
+  notify: (message, level = "info", group) => {
     const id = nextId++;
+    const notice: Notice = { id, level, message, at: Date.now(), read: false };
     set((state) => ({
-      toasts: [...state.toasts, { id, level, message }].slice(-TOAST_LIMIT),
+      notices: [...state.notices, notice].slice(-NOTICE_LIMIT),
+      toasts: group && !state.popups[group]
+        ? state.toasts
+        : [...state.toasts, { id, level, message }].slice(-TOAST_LIMIT),
     }));
     return id;
   },
+
+  markNoticesRead: () =>
+    set((state) => state.notices.every((notice) => notice.read)
+      ? state
+      : { notices: state.notices.map((notice) => ({ ...notice, read: true })) }),
+  clearNotices: () => set({ notices: [] }),
 
   dismissToast: (id) =>
     set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) })),
@@ -307,6 +334,9 @@ export const selectIsAuthenticated = (state: StoreState): boolean =>
 
 export const selectCartItemCount = (state: StoreState): number =>
   state.cart?.item_count ?? 0;
+
+export const selectUnreadCount = (state: StoreState): number =>
+  state.notices.filter((notice) => !notice.read).length;
 
 /** True when the voice/camera path is not usable and the text/upload fallback
  * should be offered. */
