@@ -182,6 +182,15 @@ async def register(
     return await auth_service.register_user(db, body, settings)
 
 
+@router.post("/auth/upgrade")
+async def upgrade_guest(
+    body: c.UpgradeRequest, user: CurrentUser, db: DbSession, settings: AppSettings
+) -> c.SessionResponse:
+    return await auth_service.upgrade_guest(
+        db, user.user_id, user.session_id, body, settings
+    )
+
+
 # --- Store --------------------------------------------------------------------
 
 
