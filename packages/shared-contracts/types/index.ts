@@ -88,6 +88,11 @@ export interface UpgradeRequest {
   password: string;
 }
 
+export interface PasswordChangeRequest {
+  current_password: string;
+  new_password: string;
+}
+
 export interface SessionResponse {
   access_token: string;
   session_id: string;

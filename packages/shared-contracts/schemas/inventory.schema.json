@@ -88,6 +88,15 @@
         "password": { "type": "string", "minLength": 8 }
       }
     },
+    "PasswordChangeRequest": {
+      "type": "object",
+      "required": ["current_password", "new_password"],
+      "additionalProperties": false,
+      "properties": {
+        "current_password": { "type": "string" },
+        "new_password": { "type": "string", "minLength": 8 }
+      }
+    },
     "SessionResponse": {
       "type": "object",
       "required": ["access_token", "session_id", "user_id", "expires_in"],
