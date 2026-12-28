@@ -149,3 +149,15 @@ async def test_password_change_invalidates_every_older_token(
     assert await cart_status(client, elsewhere) == 401
     assert (await login(client, OLD)).status_code == 401
     assert (await login(client, NEW)).status_code == 200
+
+
+async def test_wrong_current_password_is_not_a_sign_out(client: AsyncClient) -> None:
+    session = await register(client)
+    body = {"current_password": "wrong", "new_password": NEW}
+    response = await post(client, "/auth/password", body, session)
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"] == {"field": "current_password"}
+    assert await cart_status(client, session) == 200
+    assert (await login(client, OLD)).status_code == 200
