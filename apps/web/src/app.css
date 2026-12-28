@@ -155,7 +155,7 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 
 /* Header */
 ::placeholder { color: var(--muted); opacity: 1; }
-.app { min-height: 100vh; color: var(--ink); background: var(--page); }
+.app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 100vh; }
 .app header {
   position: sticky;
   top: 0;
