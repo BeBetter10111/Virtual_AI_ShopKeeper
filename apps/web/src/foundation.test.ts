@@ -30,6 +30,7 @@ import {
 } from "./store/useStore";
 import { cartChanges } from "./utils/cartChanges";
 import { matchesQuery, sortProducts } from "./utils/catalog";
+import { defaultPreferences, parsePreferences, serializePreferences } from "./utils/preferences";
 import { productColor, productKind } from "./utils/productLook";
 
 // --- Fixtures ----------------------------------------------------------------------
@@ -1069,6 +1070,20 @@ describe("product illustrations", () => {
 // =====================================================================================
 // Settings, notices, favorites and catalog search
 // =====================================================================================
+
+describe("preferences", () => {
+  it("survives a round trip", () => {
+    const saved = { ...defaultPreferences(), theme: "dark" as const, language: "en" as const, favorites: ["prod_001"] };
+    expect(parsePreferences(serializePreferences(saved))).toEqual(saved);
+  });
+
+  it("falls back to the defaults for missing or damaged data", () => {
+    for (const raw of [null, "", "{", "[]", "7", '{"theme":"pink","language":3,"favorites":"x","popups":[]}']) {
+      expect(parsePreferences(raw)).toEqual(defaultPreferences());
+    }
+    expect(parsePreferences('{"favorites":["a",1,"a",null]}').favorites).toEqual(["a"]);
+  });
+});
 
 describe("cart changes", () => {
   const item = (id: string, quantity: number) => ({
