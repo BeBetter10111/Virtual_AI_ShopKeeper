@@ -28,6 +28,7 @@ import {
   selectNeedsFallback,
   useStore,
 } from "./store/useStore";
+import { productKind } from "./utils/productLook";
 
 // --- Fixtures ----------------------------------------------------------------------
 
@@ -1043,5 +1044,15 @@ describe("interface text", () => {
   it("formats dong amounts without decimals", () => {
     expect(formatPrice(620000, "vi")).toMatch(/^620\.000\s₫$/);
     expect(formatPrice(620000, "en")).toBe("₫620,000");
+  });
+});
+
+describe("product illustrations", () => {
+  it("reads the kind from the shelf", () => {
+    expect(productKind("WP_AISLE_01_SHIRTS")).toBe("shirt");
+    expect(productKind("WP_AISLE_02_JACKETS")).toBe("jacket");
+    expect(productKind("WP_AISLE_03_PANTS")).toBe("pants");
+    expect(productKind("WP_AISLE_04_SHOES")).toBe("shoes");
+    expect(productKind("WP_CHECKOUT")).toBeNull();
   });
 });
