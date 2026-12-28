@@ -28,6 +28,7 @@ import {
   selectNeedsFallback,
   useStore,
 } from "./store/useStore";
+import { cartChanges } from "./utils/cartChanges";
 import { matchesQuery, sortProducts } from "./utils/catalog";
 import { productColor, productKind } from "./utils/productLook";
 
@@ -1068,6 +1069,28 @@ describe("product illustrations", () => {
 // =====================================================================================
 // Settings, notices, favorites and catalog search
 // =====================================================================================
+
+describe("cart changes", () => {
+  const item = (id: string, quantity: number) => ({
+    product_id: "prod_001", variant_id: id, name: "Shirt", size: "M", quantity, unit_price: 1,
+  });
+  const cart = (id: string, ...items: ReturnType<typeof item>[]) => ({
+    cart_id: id, version: 1, items, item_count: items.length, total_amount: 0,
+  });
+
+  it("reports added, reduced and removed items", () => {
+    const before = cart("c", item("var_a", 1), item("var_b", 3), item("var_c", 1), item("var_d", 1));
+    const after = cart("c", item("var_a", 2), item("var_b", 1), item("var_d", 1), item("var_e", 1));
+    expect(cartChanges(before, after).map((change) => [change.kind, change.item.variant_id])).toEqual([
+      ["added", "var_a"], ["reduced", "var_b"], ["added", "var_e"], ["removed", "var_c"],
+    ]);
+  });
+
+  it("ignores the first load and the new cart after checkout", () => {
+    expect(cartChanges(null, cart("c", item("var_a", 1)))).toEqual([]);
+    expect(cartChanges(cart("c", item("var_a", 1)), cart("d"))).toEqual([]);
+  });
+});
 
 describe("catalog search", () => {
   it("ignores case, accents and word order", () => {
