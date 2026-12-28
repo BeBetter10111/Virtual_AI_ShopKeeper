@@ -79,6 +79,15 @@
         "accessibility_mode": { "type": "boolean", "default": false }
       }
     },
+    "UpgradeRequest": {
+      "type": "object",
+      "required": ["email", "password"],
+      "additionalProperties": false,
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "password": { "type": "string", "minLength": 8 }
+      }
+    },
     "SessionResponse": {
       "type": "object",
       "required": ["access_token", "session_id", "user_id", "expires_in"],

@@ -82,6 +82,12 @@ export interface RegisterRequest {
   accessibility_mode?: boolean;
 }
 
+/** Turns the current guest into an account; the cart and orders stay. */
+export interface UpgradeRequest {
+  email: string;
+  password: string;
+}
+
 export interface SessionResponse {
   access_token: string;
   session_id: string;
