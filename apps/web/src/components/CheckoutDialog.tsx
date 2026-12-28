@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useText } from "../i18n";
 import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
@@ -10,7 +10,9 @@ export function CheckoutDialog() {
   const close = useStore((state) => state.closeCheckout);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
+  // A layout effect closes the dialog while it is still on the page, so the browser can
+  // return keyboard focus to the button that opened it.
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (document.pointerLockElement) document.exitPointerLock();
     element?.showModal();
