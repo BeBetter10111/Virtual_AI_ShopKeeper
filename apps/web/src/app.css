@@ -340,6 +340,7 @@ h3 { margin: 0; font-size: 1rem; }
 .order-detail li { display: flex; justify-content: space-between; gap: 1rem; }
 .more-list { display: grid; gap: .5rem; }
 .more-list button { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 3rem; }
+.entrance-tools { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 
 @media (max-width: 62rem) {
   .store-grid { grid-template-columns: minmax(0, 1fr); }
