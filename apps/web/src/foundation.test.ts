@@ -14,7 +14,7 @@ import {
   parseEvent,
   validateCommand,
 } from "./bridge/unityBridge";
-import { getText } from "./i18n";
+import { formatPrice, getText } from "./i18n";
 import {
   ApiClient,
   ApiClientError,
@@ -1038,5 +1038,10 @@ describe("interface text", () => {
 
   it("offers the same number of suggested questions in both languages", () => {
     expect(getText("vi").suggestions).toHaveLength(getText("en").suggestions.length);
+  });
+
+  it("formats dong amounts without decimals", () => {
+    expect(formatPrice(620000, "vi")).toMatch(/^620\.000\s₫$/);
+    expect(formatPrice(620000, "en")).toBe("₫620,000");
   });
 });
