@@ -26,6 +26,7 @@ import {
   selectCartItemCount,
   selectIsAuthenticated,
   selectNeedsFallback,
+  selectUnreadCount,
   useStore,
 } from "./store/useStore";
 import { cartChanges } from "./utils/cartChanges";
@@ -1082,6 +1083,28 @@ describe("preferences", () => {
       expect(parsePreferences(raw)).toEqual(defaultPreferences());
     }
     expect(parsePreferences('{"favorites":["a",1,"a",null]}').favorites).toEqual(["a"]);
+  });
+});
+
+describe("notices", () => {
+  it("records every message but skips the pop-up of a group that is off", () => {
+    const state = useStore.getState();
+    state.setPopup("cart", false);
+    state.notify("quiet", "info", "cart");
+    state.notify("order", "success", "orders");
+    state.notify("problem", "error");
+    expect(useStore.getState().toasts.map((toast) => toast.message)).toEqual(["order", "problem"]);
+    expect(selectUnreadCount(useStore.getState())).toBe(3);
+    state.markNoticesRead();
+    expect(selectUnreadCount(useStore.getState())).toBe(0);
+    state.clearNotices();
+    expect(useStore.getState().notices).toEqual([]);
+  });
+
+  it("keeps the latest fifty", () => {
+    for (let n = 0; n < 60; n++) useStore.getState().notify(`m${n}`);
+    expect(useStore.getState().notices).toHaveLength(50);
+    expect(useStore.getState().notices[0]?.message).toBe("m10");
   });
 });
 
