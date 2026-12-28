@@ -3,7 +3,15 @@ import { productColor, type ProductKind } from "../utils/productLook";
 const LINE = { fill: "none", stroke: "#10231e", strokeOpacity: 0.45, strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const SHADE = { fill: "#000", fillOpacity: 0.16 } as const;
 
-function shape() {
+function shape(kind: ProductKind) {
+  if (kind === "jacket") {
+    const hem = 94;
+    return <>
+      <path d={`M46 18h28l20 11 12 47-14 4-6-24v${hem - 56}H34V56l-6 24-14-4 12-47z`} />
+      <path d="M46 18l14 28 14-28 8 5-12 28-10 6-10-6-12-28z" {...SHADE} />
+      <path d={`M46 18h28l20 11 12 47-14 4-6-24v${hem - 56}H34V56l-6 24-14-4 12-47zM60 46v${hem - 46}M46 18l14 28 14-28M38 23l12 28 10 6 10-6 12-28M42 72h10M68 72h10`} {...LINE} />
+    </>;
+  }
   return <>
     <path d="M46 20h28l22 12 10 24-15 7-7-11v46H36V52l-7 11-15-7 10-24z" />
     <path d="M46 20l14 13 14-13 4 3-10 18-8-8-8 8-10-18z" {...SHADE} />
@@ -13,8 +21,8 @@ function shape() {
 }
 
 /** Decorative: the product name is always written next to it. */
-export function ProductArt({ name }: { name: string; kind: ProductKind | null }) {
+export function ProductArt({ name, kind }: { name: string; kind: ProductKind | null }) {
   return <span className="product-art" aria-hidden="true">
-    <svg viewBox="0 0 120 120" fill={productColor(name)}>{shape()}</svg>
+    <svg viewBox="0 0 120 120" fill={productColor(name)}>{shape(kind ?? "shirt")}</svg>
   </span>;
 }
