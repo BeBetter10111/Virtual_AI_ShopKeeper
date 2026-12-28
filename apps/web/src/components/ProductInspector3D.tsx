@@ -4,21 +4,22 @@ import type { ProductDetail } from "@contracts";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { api, ApiClientError } from "../services/apiClient";
+import { useText } from "../i18n";
+import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
+import { productColor, productKind } from "../utils/productLook";
 import { disposeModel } from "../utils/resourceDisposer";
 
-const currency = new Intl.NumberFormat("en", { style: "currency", currency: "VND" });
-
-class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class PreviewBoundary extends Component<{ children: ReactNode; message: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    return this.state.failed ? <p role="status">The 3D preview is unavailable.</p> : this.props.children;
+    return this.state.failed ? <p role="status">{this.props.message}</p> : this.props.children;
   }
 }
 
 function Model({ product }: { product: ProductDetail }) {
+  const { t } = useText();
   const low = useStore((state) => state.performanceMode === "low");
   const url = product.glb_model_url;
   const [model, setModel] = useState<Object3D | null>(null);
@@ -51,18 +52,16 @@ function Model({ product }: { product: ProductDetail }) {
     };
   }, [url]);
 
-  if (failed) return <p role="status">This product model could not be loaded.</p>;
-  if (url && !model) return <p role="status">Loading product model…</p>;
-  const fallbackColor = product.name.match(/(navy|blue|denim)/i) ? "#426483"
-    : product.name.match(/(red|brick)/i) ? "#a65243"
-      : product.name.match(/(white|linen)/i) ? "#eee5d7"
-        : "#7f6f5e";
-  const shoes = product.waypoint_id.includes("SHOES");
-  const pants = product.waypoint_id.includes("PANTS");
+  if (failed) return <p role="status">{t.previewFailed}</p>;
+  if (url && !model) return <p role="status">{t.previewLoading}</p>;
+  const fallbackColor = productColor(product.name);
+  const kind = productKind(product.waypoint_id);
+  const shoes = kind === "shoes";
+  const pants = kind === "pants";
   return <div className="product-preview">
     <Canvas camera={{ position: [2.5, 1.4, 3], fov: 40 }} dpr={low ? 1 : [1, 1.5]} frameloop="demand"
-      fallback={<p>The 3D preview is unavailable.</p>}>
-      <color attach="background" args={["#ece9df"]} />
+      fallback={<p>{t.previewFailed}</p>}>
+      <color attach="background" args={["#e3e9de"]} />
       <hemisphereLight intensity={2.2} color="#fff8ed" groundColor="#a19b89" />
       <directionalLight position={[3, 4, 2]} intensity={2.5} />
       <Bounds fit clip observe margin={1.4}>
@@ -81,15 +80,17 @@ function Model({ product }: { product: ProductDetail }) {
       </Bounds>
       <OrbitControls makeDefault enablePan={false} />
     </Canvas>
-    {!model && <p>Illustrative 3D preview</p>}
+    {model && <p>{t.previewNote}</p>}
   </div>;
 }
 
 export function ProductInspector3D({ productId }: { productId: string }) {
+  const { t, price } = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [variant, setVariant] = useState("");
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const close = useStore((state) => state.closeInspector);
 
@@ -103,7 +104,7 @@ export function ProductInspector3D({ productId }: { productId: string }) {
       setProduct(value);
       setVariant(value.variants.find((item) => item.stock_qty > 0)?.variant_id ?? "");
     }).catch(() => {
-      if (current) setError("Could not load product details.");
+      if (current) setLoadFailed(true);
     });
     return () => {
       current = false;
@@ -117,10 +118,10 @@ export function ProductInspector3D({ productId }: { productId: string }) {
     setError("");
     try {
       await api.addToCart(variant);
-      useStore.getState().notify("Added to your cart.", "success");
+      useStore.getState().notify(t.added, "success");
       close();
     } catch (failure) {
-      setError(failure instanceof ApiClientError ? failure.message : "Could not add the product.");
+      setError(describeError(failure));
     } finally {
       setAdding(false);
     }
@@ -132,21 +133,25 @@ export function ProductInspector3D({ productId }: { productId: string }) {
     close();
   }}>
     <div className="modal-heading">
-      <h2 id="product-title">{product?.name ?? "Product details"}</h2>
-      <button onClick={close}>Close</button>
+      <h2 id="product-title">{product?.name ?? t.productDetails}</h2>
+      <button onClick={close}>{t.close}</button>
     </div>
-    {error && <p role="alert">{error}</p>}
-    {!product && !error && <p role="status">Loading product details…</p>}
+    {loadFailed && <p className="alert" role="alert">{t.productFailed}</p>}
+    {!product && !loadFailed && <p role="status">{t.productLoading}</p>}
     {product && <>
-      <PreviewBoundary><Model product={product} /></PreviewBoundary>
+      <PreviewBoundary message={t.previewFailed}><Model product={product} /></PreviewBoundary>
       <p>{product.description}</p>
-      <p><strong>{currency.format(product.base_price + (selected?.price_delta ?? 0))}</strong></p>
-      <label>Size and color <select value={variant} onChange={(event) => setVariant(event.target.value)}>
-        <option value="" disabled>Select a size</option>
-        {product.variants.map((item) => <option key={item.variant_id} value={item.variant_id}
-          disabled={!item.stock_qty}>{item.size} · {item.color_name}{item.stock_qty ? "" : " (out of stock)"}</option>)}
-      </select></label>
-      <button className="primary" disabled={!variant || adding} onClick={() => void add()}>Add to cart</button>
+      <p className="price"><strong>{price(product.base_price + (selected?.price_delta ?? 0))}</strong></p>
+      <fieldset className="sizes">
+        <legend>{t.size}{selected ? <span className="hint"> · {t.color}: {selected.color_name}</span> : null}</legend>
+        {product.variants.map((item) => <label key={item.variant_id} title={item.stock_qty ? undefined : t.outOfStock}>
+          <input type="radio" name="variant" value={item.variant_id} checked={variant === item.variant_id}
+            disabled={!item.stock_qty} onChange={() => setVariant(item.variant_id)} />
+          <span>{item.size}{!item.stock_qty && <span className="sr-only"> ({t.outOfStock})</span>}</span>
+        </label>)}
+      </fieldset>
+      {error && <p className="alert" role="alert">{error}</p>}
+      <button className="primary wide" disabled={!variant || adding} onClick={() => void add()}>{adding ? t.adding : t.addToCart}</button>
     </>}
   </dialog>;
 }
