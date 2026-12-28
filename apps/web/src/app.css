@@ -273,3 +273,25 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .stepper button { width: 2.5rem; padding: 0; border: 0; }
 .total { display: flex; justify-content: space-between; align-items: baseline; }
 .total strong { font-size: 1.25rem; }
+
+/* Dialogs */
+dialog {
+  width: 100%;
+  max-width: min(32rem, calc(100vw - 1.5rem));
+  max-height: 92vh;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+dialog::backdrop { background: #102520a8; }
+dialog > * + * { margin-top: .8rem; }
+.modal-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.modal-heading h2 { font-size: 1.35rem; line-height: 1.25; }
+.product-preview { text-align: center; }
+.product-preview > .product-art { height: clamp(10rem, 32vh, 16rem); }
+.product-preview .product-art svg { width: auto; height: 85%; }
+.product-preview > div { height: clamp(10rem, 32vh, 16rem) !important; overflow: hidden; border-radius: var(--radius); }
+.product-preview > p { margin-top: .3rem; color: var(--muted); font-size: .88rem; }
+.price strong { font-size: 1.5rem; letter-spacing: -.02em; }
