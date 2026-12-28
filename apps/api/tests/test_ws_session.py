@@ -239,10 +239,10 @@ class FakeWebSocket:
         return [m for m in self.sent if m["type"] == kind]
 
     async def next(
-        self, kind: str | None = None, timeout: float = 2.0
+        self, kind: str | None = None, timeout_s: float = 2.0
     ) -> dict[str, Any]:
         """The next unread message (of `kind`, skipping others)."""
-        deadline = time.perf_counter() + timeout
+        deadline = time.perf_counter() + timeout_s
         while time.perf_counter() < deadline:
             while self._cursor < len(self.sent):
                 message = self.sent[self._cursor]
