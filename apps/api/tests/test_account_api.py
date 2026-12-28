@@ -161,3 +161,16 @@ async def test_wrong_current_password_is_not_a_sign_out(client: AsyncClient) -> 
     assert error["details"] == {"field": "current_password"}
     assert await cart_status(client, session) == 200
     assert (await login(client, OLD)).status_code == 200
+
+
+async def test_password_attempts_are_limited_per_user(client: AsyncClient) -> None:
+    session = await register(client)
+    other = await register(client, "other@example.com")
+    wrong = {"current_password": "wrong", "new_password": NEW}
+    for _ in range(5):
+        assert (await post(client, "/auth/password", wrong, session)).status_code == 422
+    right = {"current_password": OLD, "new_password": NEW}
+    limited = await post(client, "/auth/password", right, session)
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"
+    assert (await post(client, "/auth/password", right, other)).status_code == 200
