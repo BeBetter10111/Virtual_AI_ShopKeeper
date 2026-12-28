@@ -50,7 +50,12 @@ export function CheckoutDialog() {
       <h2 id="checkout-title">{t.checkout}</h2><button disabled={busy} onClick={close}>{t.close}</button>
     </div>
     {!cart?.items.length ? <p>{t.cartEmpty}</p> : <form onSubmit={(event) => void submit(event)}>
-      <p className="total"><span>{t.total}</span><strong>{price(cart.total_amount)}</strong></p>
+      <div className="summary">
+        <ul>{cart.items.map((item) => <li key={item.variant_id}>
+          <span>{item.quantity} × {item.name} ({item.size})</span><span>{price(item.unit_price * item.quantity)}</span>
+        </li>)}</ul>
+        <p className="total"><span>{t.total}</span><strong>{price(cart.total_amount)}</strong></p>
+      </div>
       <p className="hint">{t.simulated}</p>
       <label>{t.fullName} <input name="name" autoComplete="name" required /></label>
       <label>{t.address} <textarea name="address" autoComplete="street-address" required /></label>
