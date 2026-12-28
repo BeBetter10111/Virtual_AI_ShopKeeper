@@ -30,7 +30,7 @@ export function CartPanel() {
         <div className="cart-line">
           <strong>{item.name}</strong>
           <strong>{price(item.unit_price * item.quantity)}</strong>
-          <span className="hint">{t.size} {item.size}</span>
+          <span className="hint">{t.size} {item.size}{item.quantity > 1 ? ` · ${price(item.unit_price)} ${t.each}` : ""}</span>
           <div className="cart-actions">
             <div className="stepper">
               <button disabled={busy || item.quantity <= 1} aria-label={t.decrease(item.name)}
