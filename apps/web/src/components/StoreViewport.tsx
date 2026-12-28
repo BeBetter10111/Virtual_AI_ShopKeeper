@@ -4,9 +4,11 @@ import { unityBridge } from "../bridge/unityBridge";
 import { useUnityHost } from "../hooks/useUnityHost";
 import { useText } from "../i18n";
 import { useStore } from "../store/useStore";
+import { productKind } from "../utils/productLook";
+import { ProductArt } from "./ProductArt";
 
 export function StoreViewport({ layout }: { layout: StoreLayout }) {
-  const { t } = useText();
+  const { t, price } = useText();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [retry, setRetry] = useState(0);
   const { progress, status } = useStore((state) => state.unity);
@@ -16,6 +18,7 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
   // Without a Unity build only a one-line notice is shown. The canvas stays mounted
   // because useUnityHost needs it to start loading.
   const stage = status === "ready" || (status === "loading" && progress > 0);
+  const shelves = layout.shelves.filter((shelf) => shelf.products.length);
 
   return (
     <section className="storefront" aria-label={t.store3d}>
@@ -28,16 +31,20 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
             : <><p>{t.store3dLoading}</p><progress value={progress} max={1} aria-label={t.store3dLoading} /></>}
         </div>}
       </div>
-      <h2>{t.products}</h2>
-      <div className="catalog">
-        {layout.shelves.map((shelf) => <section key={shelf.waypoint_id} className="shelf">
-          <h3>{t.aisle(shelf.aisle_code)}</h3>
-          <ul>{shelf.products.map((product) => <li key={product.product_id}>
-            <button className="link-button" onClick={() => openInspector(product.product_id)}>{product.name}</button>
-          </li>)}</ul>
-          {status === "ready" && <button onClick={() => unityBridge.navigateToWaypoint(shelf.waypoint_id)}>{t.goToAisle(shelf.aisle_code)}</button>}
-        </section>)}
+      <div className="catalog-heading">
+        <h2>{t.products}</h2>
       </div>
+      {status === "ready" && <div className="chips aisles">{shelves.map((shelf) =>
+        <button key={shelf.waypoint_id} onClick={() => unityBridge.navigateToWaypoint(shelf.waypoint_id)}>
+          {t.goToAisle(shelf.aisle_code)}</button>)}</div>}
+      <ul className="catalog">{shelves.flatMap((shelf) => shelf.products.map((product) =>
+        <li key={product.product_id}>
+          <button className="product-card" onClick={() => openInspector(product.product_id)}>
+            <ProductArt name={product.name} kind={productKind(shelf.waypoint_id)} />
+            <span className="product-name">{product.name}</span>
+            <span className="product-meta"><strong>{price(product.base_price)}</strong><span>{t.aisle(shelf.aisle_code)}</span></span>
+          </button>
+        </li>))}</ul>
     </section>
   );
 }
