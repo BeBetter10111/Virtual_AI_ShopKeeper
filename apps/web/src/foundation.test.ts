@@ -1084,6 +1084,33 @@ describe("preferences", () => {
     }
     expect(parsePreferences('{"favorites":["a",1,"a",null]}').favorites).toEqual(["a"]);
   });
+
+  it("never writes the session, cart or orders", () => {
+    const state = useStore.getState();
+    state.setSession(session, false, "Shopper@Example.com");
+    state.setCart(makeCart(1));
+    state.notify("private");
+    const written = serializePreferences(useStore.getState());
+    expect(Object.keys(JSON.parse(written) as object).sort()).toEqual(Object.keys(defaultPreferences()).sort());
+    expect(written).not.toContain("tok-123");
+    expect(written.toLowerCase()).not.toContain("shopper@example.com");
+  });
+
+  it("keeps settings and favorites when the shopper leaves the store", () => {
+    const state = useStore.getState();
+    state.setTheme("dark");
+    state.setPopup("cart", false);
+    state.toggleFavorite("prod_001");
+    state.notify("gone after leaving");
+    state.openPanel("account");
+    state.clearSession();
+    const after = useStore.getState();
+    expect([after.theme, after.popups.cart, after.favorites]).toEqual(["dark", false, ["prod_001"]]);
+    expect(after.notices).toEqual([]);
+    expect(after.ui.panel).toBeNull();
+    after.toggleFavorite("prod_001");
+    expect(useStore.getState().favorites).toEqual([]);
+  });
 });
 
 describe("notices", () => {
