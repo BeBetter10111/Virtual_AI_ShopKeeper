@@ -3,7 +3,7 @@ import { productColor, type ProductKind } from "../utils/productLook";
 const LINE = { fill: "none", stroke: "#10231e", strokeOpacity: 0.45, strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const SHADE = { fill: "#000", fillOpacity: 0.16 } as const;
 
-function shape(kind: ProductKind) {
+function shape(kind: ProductKind, name: string) {
   if (kind === "shoes") {
     return <>
       <path d="M20 48c8 6 20 5 26-4l24 20c8 5 28 4 31 16v8H18V58z" />
@@ -19,7 +19,7 @@ function shape(kind: ProductKind) {
     </>;
   }
   if (kind === "jacket") {
-    const hem = 94;
+    const hem = /coat/i.test(name) ? 108 : 94;
     return <>
       <path d={`M46 18h28l20 11 12 47-14 4-6-24v${hem - 56}H34V56l-6 24-14-4 12-47z`} />
       <path d="M46 18l14 28 14-28 8 5-12 28-10 6-10-6-12-28z" {...SHADE} />
@@ -37,6 +37,6 @@ function shape(kind: ProductKind) {
 /** Decorative: the product name is always written next to it. */
 export function ProductArt({ name, kind }: { name: string; kind: ProductKind | null }) {
   return <span className="product-art" aria-hidden="true">
-    <svg viewBox="0 0 120 120" fill={productColor(name)}>{shape(kind ?? "shirt")}</svg>
+    <svg viewBox="0 0 120 120" fill={productColor(name)}>{shape(kind ?? "shirt", name)}</svg>
   </span>;
 }
