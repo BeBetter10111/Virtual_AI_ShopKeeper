@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useText } from "../i18n";
-import { api, describeError } from "../services/apiClient";
+import { api, ApiClientError, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
 import { LanguageSelect } from "./LanguageSelect";
 import { ProductArt } from "./ProductArt";
@@ -26,7 +26,10 @@ export function OnboardingGate() {
         else await api.createSession({ mode: "login", email, password, accessibility_mode: accessibility });
       }
     } catch (failure) {
-      setError(describeError(failure));
+      const code = failure instanceof ApiClientError ? failure.code : null;
+      if (mode === "account" && register && code === "VALIDATION_ERROR") setError(t.registerFailed);
+      else if (mode === "account" && (code === "UNAUTHORIZED" || code === "VALIDATION_ERROR")) setError(t.signInFailed);
+      else setError(describeError(failure));
     } finally {
       setBusy(false);
     }
