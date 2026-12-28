@@ -32,6 +32,16 @@ const en = {
   highContrast: "High contrast",
   cart: "Cart",
   leave: "Leave store",
+  // Catalog
+  products: "Products",
+  all: "All",
+  filter: "Filter by type",
+  aisle: (code: string) => `Aisle ${code}`,
+  goToAisle: (code: string) => `Walk to aisle ${code}`,
+  kinds: { shirt: "Shirts", jacket: "Jackets", pants: "Pants", shoes: "Shoes" },
+  catalogLoading: "Loading the catalog…",
+  catalogFailed: "The product catalog could not be loaded.",
+  catalogRetry: "Load again",
 };
 
 export type Text = typeof en;
@@ -63,6 +73,15 @@ const vi: Text = {
   highContrast: "Tương phản cao",
   cart: "Giỏ hàng",
   leave: "Rời cửa hàng",
+  products: "Sản phẩm",
+  all: "Tất cả",
+  filter: "Lọc theo loại",
+  aisle: (code) => `Kệ ${code}`,
+  goToAisle: (code) => `Đi tới kệ ${code}`,
+  kinds: { shirt: "Áo sơ mi", jacket: "Áo khoác", pants: "Quần", shoes: "Giày" },
+  catalogLoading: "Đang tải sản phẩm…",
+  catalogFailed: "Chưa tải được danh sách sản phẩm.",
+  catalogRetry: "Tải lại",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
