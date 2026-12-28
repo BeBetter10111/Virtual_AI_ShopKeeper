@@ -4,6 +4,7 @@ import { CartPanel } from "./components/CartPanel";
 import { CheckoutDialog } from "./components/CheckoutDialog";
 import { FallbackChatPanel } from "./components/FallbackChatPanel";
 import { OnboardingGate } from "./components/OnboardingGate";
+import { PanelHost } from "./components/PanelHost";
 import { StoreViewport } from "./components/StoreViewport";
 import { Toasts } from "./components/Toasts";
 import { useAppearance } from "./hooks/useAppearance";
@@ -114,6 +115,7 @@ function Store({ sessionId }: { sessionId: string }) {
         </aside>
       </main>
       <Toasts />
+      <PanelHost />
       {inspectorProductId && !checkoutOpen && <Suspense fallback={<p role="status">{t.productLoading}</p>}>
         <ProductInspector3D key={inspectorProductId} productId={inspectorProductId} />
       </Suspense>}
