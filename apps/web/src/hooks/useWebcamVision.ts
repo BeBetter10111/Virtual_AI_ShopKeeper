@@ -1,5 +1,6 @@
 import type { CvFrameRoiMessage } from "@contracts";
 import { useEffect, type RefObject } from "react";
+import { getText } from "../i18n";
 import { useStore } from "../store/useStore";
 import type { VisionResult } from "../workers/visionWorker";
 
@@ -35,7 +36,7 @@ export function useWebcamVision(
       if (stopped) return;
       release();
       store().setDevicePermission("camera", denied ? "denied" : "unavailable");
-      if (error) store().notify(error, "warning");
+      if (error) store().notify(getText().cameraSearchFailed, "warning");
     }
 
     function deviceChanged() {
