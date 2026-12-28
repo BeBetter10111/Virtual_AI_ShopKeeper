@@ -99,6 +99,19 @@ const en = {
   adding: "Adding…",
   added: "Added to your cart.",
   close: "Close",
+  // Cart
+  yourCart: "Your cart",
+  cartEmpty: "Your cart is empty",
+  cartEmptyHint: "Choose a product to see sizes and add it here.",
+  quantity: "Quantity",
+  decrease: (name: string) => `Decrease quantity of ${name}`,
+  increase: (name: string) => `Increase quantity of ${name}`,
+  remove: "Remove",
+  each: "each",
+  total: "Total",
+  checkout: "Checkout",
+  orderConfirmed: "Order confirmed",
+  orderReference: "Reference",
 };
 
 export type Text = typeof en;
@@ -192,6 +205,18 @@ const vi: Text = {
   adding: "Đang thêm…",
   added: "Đã thêm vào giỏ hàng.",
   close: "Đóng",
+  yourCart: "Giỏ hàng của bạn",
+  cartEmpty: "Giỏ hàng đang trống",
+  cartEmptyHint: "Chọn một sản phẩm để xem kích cỡ và thêm vào đây.",
+  quantity: "Số lượng",
+  decrease: (name) => `Giảm số lượng ${name}`,
+  increase: (name) => `Tăng số lượng ${name}`,
+  remove: "Xóa",
+  each: "mỗi món",
+  total: "Tổng cộng",
+  checkout: "Thanh toán",
+  orderConfirmed: "Đã đặt hàng",
+  orderReference: "Mã đơn",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
