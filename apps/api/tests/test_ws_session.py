@@ -254,8 +254,8 @@ class FakeWebSocket:
         raise AssertionError(f"timed out waiting for {wanted}; got {self.sent}")
 
 
-async def wait_until(condition: Callable[[], bool], timeout: float = 2.0) -> None:
-    deadline = time.perf_counter() + timeout
+async def wait_until(condition: Callable[[], bool], timeout_s: float = 2.0) -> None:
+    deadline = time.perf_counter() + timeout_s
     while time.perf_counter() < deadline:
         if condition():
             return
