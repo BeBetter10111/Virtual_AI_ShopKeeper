@@ -148,6 +148,7 @@ export function useMultimodalSession() {
       socket.current = null;
       stream.dispose();
       audio.current = null;
+      setAudioMode("off"); // a new token (password change) rebuilds the audio stream
       unsubscribe();
       store().setConnectionStatus("idle");
       store().setAssistant({ thinking: false, speaking: false, activeResponseId: null });
