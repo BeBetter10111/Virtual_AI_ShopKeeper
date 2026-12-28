@@ -300,6 +300,7 @@ video { width: 100%; max-height: 13rem; border-radius: .5rem; }
 
 /* Cart */
 .empty { padding: 1rem; border: 1px dashed var(--control); border-radius: .5rem; }
+.empty button { margin-top: .6rem; }
 .empty p { color: var(--muted); font-size: .92rem; }
 .cart-items li { display: grid; grid-template-columns: 4rem 1fr; gap: .8rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
 .cart-items li:first-child { padding-top: 0; }
