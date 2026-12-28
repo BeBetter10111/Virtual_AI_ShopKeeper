@@ -268,6 +268,14 @@ CASES: list[tuple[str, str, Any, Any, bool]] = [
         },
         False,
     ),
+    ("inventory", "OrderHistory", c.OrderHistory, {"orders": []}, True),
+    (
+        "inventory",
+        "PasswordChangeRequest",
+        c.PasswordChangeRequest,
+        {"current_password": "old", "new_password": "short"},
+        False,
+    ),
     # Unity commands
     (
         "unity_bridge",
@@ -698,6 +706,8 @@ INVENTORY_MODELS = [
     "HealthResponse",
     "SessionRequest",
     "RegisterRequest",
+    "UpgradeRequest",
+    "PasswordChangeRequest",
     "SessionResponse",
     "ShelfProduct",
     "Shelf",
@@ -713,6 +723,8 @@ INVENTORY_MODELS = [
     "ShippingInfo",
     "CheckoutRequest",
     "Order",
+    "OrderHistoryEntry",
+    "OrderHistory",
     "Vector3",
 ]
 
