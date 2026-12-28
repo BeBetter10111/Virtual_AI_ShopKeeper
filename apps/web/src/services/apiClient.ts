@@ -293,6 +293,19 @@ export class ApiClient {
     return session;
   }
 
+  /** The server stops accepting every older token, so the new one replaces it here. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<SessionResponse> {
+    const session = await this.request({
+      method: "POST",
+      path: "/auth/password",
+      body: { current_password: currentPassword, new_password: newPassword },
+      parse: parseSession,
+    });
+    const { email } = useStore.getState().session;
+    useStore.getState().setSession(session, false, email ?? undefined);
+    return session;
+  }
+
   // -- Catalogue --
 
   async getStoreLayout(): Promise<StoreLayout> {
