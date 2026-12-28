@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import hashlib
+import hmac
 import re
 import time
 import uuid
@@ -51,6 +52,7 @@ class RegistrationError(Exception):
 class TokenClaims:
     user_id: uuid.UUID
     session_id: str
+    password_tag: str | None = None
 
 
 def normalize_email(email: str) -> str:
@@ -93,15 +95,36 @@ def _dummy_hash_for(rounds: int) -> str:
 # Tokens 
 
 
+def _password_tag(password_hash: str | None) -> str | None:
+    """Ties a token to the password it was issued under (None for a guest).
+
+    Changing the password changes the tag, which invalidates older tokens. The bcrypt
+    hash is the HMAC key, so the tag reveals nothing about it.
+    """
+    if password_hash is None:
+        return None
+    key = password_hash.encode("ascii")
+    return hmac.new(key, b"access-token", hashlib.sha256).hexdigest()[:32]
+
+
 def create_access_token(
     user_id: uuid.UUID,
     session_id: str,
     settings: Settings,
     ttl_seconds: int | None = None,
+    password_hash: str | None = None,
 ) -> str:
     now = int(time.time())
     ttl = settings.access_token_ttl_seconds if ttl_seconds is None else ttl_seconds
-    claims = {"sub": str(user_id), "sid": session_id, "iat": now, "exp": now + ttl}
+    claims: dict[str, Any] = {
+        "sub": str(user_id),
+        "sid": session_id,
+        "iat": now,
+        "exp": now + ttl,
+    }
+    tag = _password_tag(password_hash)
+    if tag is not None:
+        claims["pwt"] = tag
     return jwt.encode(claims, settings.jwt_secret_key, algorithm=JWT_ALGORITHM)
 
 
@@ -113,8 +136,11 @@ def decode_access_token(token: str, settings: Settings) -> TokenClaims:
             algorithms=[JWT_ALGORITHM],
             options={"require": ["exp", "sub", "sid"]},
         )
+        tag = claims.get("pwt")
         return TokenClaims(
-            user_id=uuid.UUID(str(claims["sub"])), session_id=str(claims["sid"])
+            user_id=uuid.UUID(str(claims["sub"])),
+            session_id=str(claims["sid"]),
+            password_tag=None if tag is None else str(tag),
         )
     except (jwt.PyJWTError, ValueError) as exc:
         raise AuthError("Invalid or expired access token.") from exc
