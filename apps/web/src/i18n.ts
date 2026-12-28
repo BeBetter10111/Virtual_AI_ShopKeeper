@@ -85,6 +85,20 @@ const en = {
   noMatches: "No matching products. Try another photo.",
   detectedColor: (color: string) => `Main color: ${color}`,
   outOfStock: "Out of stock",
+  // Product
+  productDetails: "Product details",
+  productLoading: "Loading product details…",
+  productFailed: "Could not load product details.",
+  previewLoading: "Loading the 3D model…",
+  previewFailed: "The 3D preview is unavailable.",
+  previewNote: "Drag to rotate.",
+  color: "Color",
+  size: "Size",
+  allSoldOut: "Every size is sold out.",
+  addToCart: "Add to cart",
+  adding: "Adding…",
+  added: "Added to your cart.",
+  close: "Close",
 };
 
 export type Text = typeof en;
@@ -165,6 +179,19 @@ const vi: Text = {
   noMatches: "Không có sản phẩm phù hợp. Bạn thử ảnh khác nhé.",
   detectedColor: (color) => `Màu chính: ${color}`,
   outOfStock: "Hết hàng",
+  productDetails: "Chi tiết sản phẩm",
+  productLoading: "Đang tải chi tiết sản phẩm…",
+  productFailed: "Chưa tải được chi tiết sản phẩm.",
+  previewLoading: "Đang tải mô hình 3D…",
+  previewFailed: "Không xem được bản 3D.",
+  previewNote: "Kéo để xoay.",
+  color: "Màu",
+  size: "Kích cỡ",
+  allSoldOut: "Tất cả kích cỡ đã hết hàng.",
+  addToCart: "Thêm vào giỏ",
+  adding: "Đang thêm…",
+  added: "Đã thêm vào giỏ hàng.",
+  close: "Đóng",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
