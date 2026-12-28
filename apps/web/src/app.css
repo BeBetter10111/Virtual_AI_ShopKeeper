@@ -255,6 +255,8 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 
 /* Catalog */
 .catalog-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; margin-bottom: 1rem; }
+.catalog-heading:focus { outline: none; }
+.catalog-heading .chips { flex-basis: 100%; }
 .catalog-heading h2 { font-size: 1.5rem; letter-spacing: -.02em; }
 .aisles { margin-bottom: 1rem; }
 .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 1rem; }
