@@ -98,5 +98,7 @@ function Store({ sessionId }: { sessionId: string }) {
 
 export default function App() {
   const sessionId = useStore((state) => state.session.sessionId);
+  const language = useStore((state) => state.language);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
   return sessionId ? <Store key={sessionId} sessionId={sessionId} /> : <OnboardingGate />;
 }
