@@ -22,6 +22,8 @@ from app.services.cart_service import (
     size_sort_key,
 )
 
+ORDER_HISTORY_LIMIT = 50
+
 
 def _order_summary(order: Order) -> c.Order:
     rows = sorted(
@@ -101,6 +103,29 @@ async def checkout(
         summary = _order_summary(order)
         await db.commit()
         return summary
+
+
+async def list_orders(db: AsyncSession, user_id: uuid.UUID) -> c.OrderHistory:
+    """The shopper's latest orders, newest first."""
+    orders = await db.scalars(
+        select(Order)
+        .where(Order.user_id == user_id)
+        .order_by(Order.created_at.desc(), Order.id)
+        .limit(ORDER_HISTORY_LIMIT)
+        .options(
+            selectinload(Order.items)
+            .selectinload(OrderItem.variant)
+            .selectinload(ProductVariant.product)
+        )
+    )
+    return c.OrderHistory(
+        orders=[
+            c.OrderHistoryEntry(
+                order=_order_summary(order), created_at=order.created_at.isoformat()
+            )
+            for order in orders
+        ]
+    )
 
 
 async def get_order(db: AsyncSession, user_id: uuid.UUID, order_id: str) -> c.Order:
