@@ -367,3 +367,8 @@ dialog > * + * { margin-top: .8rem; }
 .summary { display: grid; gap: .5rem; padding: .8rem 1rem; border-radius: var(--radius); background: var(--tint); }
 .summary li { display: flex; justify-content: space-between; gap: 1rem; }
 .summary .total { padding-top: .5rem; border-top: 1px solid var(--control); }
+
+@media (max-width: 62rem) {
+  .store-grid { grid-template-columns: minmax(0, 1fr); }
+  .only-narrow { display: inline-block; }
+}
