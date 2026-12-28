@@ -7,16 +7,10 @@ import { LanguageSelect } from "./LanguageSelect";
 export function AccessibilityHUD() {
   const { t } = useText();
   const menu = useRef<HTMLDetailsElement>(null);
-  const { highContrast, accessibilityMode, toasts } = useStore(useShallow((state) => ({
+  const { highContrast, accessibilityMode } = useStore(useShallow((state) => ({
     highContrast: state.highContrast,
     accessibilityMode: state.accessibilityMode,
-    toasts: state.toasts,
   })));
-  useEffect(() => {
-    if (!toasts.length) return;
-    const timer = window.setTimeout(() => useStore.getState().dismissToast(toasts[0].id), 6_000);
-    return () => window.clearTimeout(timer);
-  }, [toasts]);
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
       if (menu.current && event.target instanceof Node && !menu.current.contains(event.target)) menu.current.open = false;
@@ -40,7 +34,5 @@ export function AccessibilityHUD() {
           onChange={(event) => useStore.getState().setHighContrast(event.target.checked)} /> {t.highContrast}</label>
       </div>
     </details>
-    <div className="toasts" aria-live="polite">{toasts.map((toast) =>
-      <p key={toast.id} className={"toast-" + toast.level}>{toast.message}</p>)}</div>
   </>;
 }

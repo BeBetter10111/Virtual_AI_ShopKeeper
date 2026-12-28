@@ -197,10 +197,10 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
   background: var(--surface);
   box-shadow: 0 .6rem 1.6rem #10252026;
 }
-.toasts { position: fixed; z-index: 5; left: 1rem; bottom: 1rem; display: grid; gap: .5rem; width: min(24rem, calc(100vw - 2rem)); pointer-events: none; }
-.toasts p { padding: .75rem 1rem; border-radius: .5rem; color: #fff; background: #173f35; }
-.toasts .toast-warning, .toasts .toast-error { background: #7a2a1e; }
-:root[data-theme="contrast"] .toasts p { border: 2px solid #fff; background: #000; }
+.toasts { position: fixed; z-index: 12; left: calc(var(--rail) + 1rem); bottom: 1rem; display: grid; gap: .5rem; width: min(24rem, calc(100vw - var(--rail) - 2rem)); pointer-events: none; }
+.toast { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem .35rem .35rem 1rem; border-radius: .5rem; color: #fff; background: var(--toast); box-shadow: 0 .4rem 1.2rem #0004; pointer-events: auto; overflow-wrap: anywhere; }
+.toast-warning, .toast-error { background: var(--toast-problem); }
+.toast .icon-button:hover:not(:disabled) { background: #fff3; }
 
 /* Page */
 .store-grid {
