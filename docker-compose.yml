@@ -40,6 +40,9 @@ services:
       DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-shopkeeper}:${POSTGRES_PASSWORD:-shopkeeper_dev}@postgres:5432/${POSTGRES_DB:-shopkeeper}"
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-replace-this-secret}
+    volumes:
+      # Keeps the CLIP weights (about 600 MB) when the container is recreated.
+      - clip_cache:/root/.cache/huggingface
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,3 +79,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  clip_cache:
