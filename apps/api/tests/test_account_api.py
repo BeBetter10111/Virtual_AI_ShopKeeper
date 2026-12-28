@@ -192,3 +192,20 @@ async def test_account_token_without_password_tag_is_rejected(
         claims.user_id, claims.session_id, get_settings()
     )
     assert await cart_status(client, {"access_token": untagged}) == 401
+
+
+async def test_order_history_is_newest_first_and_private(
+    client: AsyncClient, db_engine: AsyncEngine
+) -> None:
+    await seed(db_engine)
+    shopper = await guest(client)
+    assert (await history(client, shopper)).orders == []
+    first = await order_one(client, shopper, "var_001_M")
+    second = await order_one(client, shopper, "var_002_M")
+    entries = (await history(client, shopper)).orders
+    assert [entry.order.order_id for entry in entries] == [second, first]
+    assert entries[0].created_at >= entries[1].created_at
+    assert entries[1].order.total_amount == 450_000
+
+    assert (await history(client, await guest(client))).orders == []
+    assert (await client.get(f"{BASE}/orders")).status_code == 401
