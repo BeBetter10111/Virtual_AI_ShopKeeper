@@ -84,3 +84,26 @@ dialog > label { margin-bottom: .65rem; }
 @media (max-width: 35rem) {
   .app header { flex-direction: column; }
 }
+
+:root {
+  --ink: #18332d;
+  --muted: #52675f;
+  --line: #d3dcd0;
+  --control: #779288;
+  --page: #f2f0e9;
+  --surface: #fdfbf4;
+  --field: #fffefa;
+  --tint: #dfeade;
+  --tile: #e3e9de;
+  --accent: #1f5445;
+  --accent-strong: #153b30;
+  --on-accent: #fff;
+  --danger: #8f2a1c;
+  --focus: #946000;
+  --radius: .75rem;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  font-synthesis: none;
+  line-height: 1.5;
+}
