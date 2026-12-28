@@ -14,6 +14,7 @@ import {
   parseEvent,
   validateCommand,
 } from "./bridge/unityBridge";
+import { getText } from "./i18n";
 import {
   ApiClient,
   ApiClientError,
@@ -1024,5 +1025,18 @@ describe("api client: visual search upload", () => {
     fake.reply(429, apiError("RATE_LIMITED", "Too many image searches."));
     const failure: unknown = await client.visualSearch(png()).catch((e: unknown) => e);
     expect(failure).toMatchObject({ code: "RATE_LIMITED", status: 429 });
+  });
+});
+
+describe("interface text", () => {
+  it("follows the selected language", () => {
+    useStore.getState().setLanguage("en");
+    expect(getText().addToCart).toBe("Add to cart");
+    useStore.getState().setLanguage("vi");
+    expect(getText().addToCart).toBe("Thêm vào giỏ");
+  });
+
+  it("offers the same number of suggested questions in both languages", () => {
+    expect(getText("vi").suggestions).toHaveLength(getText("en").suggestions.length);
   });
 });
