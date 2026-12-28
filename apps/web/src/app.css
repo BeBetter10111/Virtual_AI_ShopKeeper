@@ -313,6 +313,11 @@ dialog > * + * { margin-top: .8rem; }
 .summary li { display: flex; justify-content: space-between; gap: 1rem; }
 .summary .total { padding-top: .5rem; border-top: 1px solid var(--control); }
 
+/* Drawer */
+.drawer { width: min(26rem, 100vw - var(--rail)); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 var(--rail); padding: 0; border-width: 0 1px 0 0; border-radius: 0; animation: drawer-in .18s ease-out; }
+.drawer-body { display: grid; align-content: start; gap: 1.1rem; min-height: 100%; padding: 1.25rem; }
+@keyframes drawer-in { from { translate: -1.5rem 0; opacity: 0; } }
+
 @media (max-width: 62rem) {
   .store-grid { grid-template-columns: minmax(0, 1fr); }
   .only-narrow { display: inline-block; }
