@@ -123,3 +123,11 @@ dialog > label { margin-bottom: .65rem; }
   --danger: #ffb3a7;
   --focus: #ffe800;
 }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 5.5rem; }
+body { margin: 0; min-width: 300px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.2; }
+h2 { font-size: 1.15rem; letter-spacing: -.01em; }
+ul { margin: 0; padding: 0; list-style: none; }
+code { font-size: .85em; overflow-wrap: anywhere; }
