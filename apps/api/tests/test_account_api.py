@@ -1,5 +1,6 @@
 """Guest upgrade, password change and order history."""
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -119,3 +120,14 @@ async def test_upgrade_rejects_bad_email_taken_email_and_accounts(
     # Nothing changed for either of them.
     assert await cart_status(client, visitor) == 200
     assert (await login(client, OLD)).status_code == 200
+
+
+async def test_concurrent_upgrades_with_one_email_create_one_account(
+    client: AsyncClient,
+) -> None:
+    visitors = [await guest(client), await guest(client)]
+    body = {"email": EMAIL, "password": OLD}
+    responses = await asyncio.gather(
+        *(post(client, "/auth/upgrade", body, visitor) for visitor in visitors)
+    )
+    assert sorted(response.status_code for response in responses) == [200, 422]
