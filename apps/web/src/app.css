@@ -176,6 +176,12 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .connection.connecting::before, .connection.reconnecting::before { border-color: #b57a00; background: #b57a00; }
 .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .only-narrow { display: none; }
+.icon { position: absolute; left: .7rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.search input[type="search"] { min-height: 2.5rem; padding-left: 2.4rem; }
+
+/* Navigation */
+.icon { width: 1.35rem; height: 1.35rem; flex: none; }
+.icon-button { display: inline-grid; place-items: center; width: 2.5rem; min-height: 2.5rem; padding: 0; border-color: transparent; background: transparent; }
 .menu { position: relative; }
 .menu > summary { padding: 0 .6rem; }
 .menu-body {
