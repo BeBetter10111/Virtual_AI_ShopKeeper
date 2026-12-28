@@ -121,8 +121,13 @@ export function useMultimodalSession() {
             ? getText().lowLight : getText().overexposed, "warning");
           break;
         case "ERROR":
+          // A failed answer belongs in the conversation, where it stays readable.
+          if (store().assistant.thinking && message.payload.code === "INTERNAL") {
+            store().showSubtitle({ text: getText().chatFailed, speaker: "agent", isFinal: true });
+          } else {
+            store().notify(message.payload.message, "warning");
+          }
           store().setAssistant({ thinking: false });
-          store().notify(message.payload.message, "warning");
           break;
       }
     };
