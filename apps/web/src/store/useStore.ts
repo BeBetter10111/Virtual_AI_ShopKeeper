@@ -7,9 +7,11 @@ import type {
   Vector3,
 } from "@contracts";
 import { create } from "zustand";
+import { defaultPreferences, type NoticeGroup, type Preferences, type Theme } from "../utils/preferences";
 
 // Nothing in this store is persisted (no localStorage / sessionStorage): the access
-// token lives in memory only, and a page reload starts a new session.
+// token lives in memory only, and a page reload starts a new session. The display
+// settings and favorites are saved separately, by store/persistPreferences.ts.
 
 export type Language = "vi" | "en";
 export type ConnectionStatus =
@@ -76,14 +78,11 @@ export interface UiState {
 const SUBTITLE_HISTORY_LIMIT = 30;
 const TOAST_LIMIT = 5;
 
-export interface StoreState {
+export interface StoreState extends Preferences {
   session: SessionState;
   cart: CartSummary | null;
   subtitle: SubtitleLine | null;
   subtitleHistory: SubtitleLine[];
-  accessibilityMode: boolean;
-  highContrast: boolean;
-  language: Language;
   connectionStatus: ConnectionStatus;
   performanceMode: PerformanceMode;
   devicePermissions: Record<Device, DeviceState>;
@@ -108,6 +107,9 @@ export interface StoreState {
   setAccessibilityMode: (enabled: boolean) => void;
   setHighContrast: (enabled: boolean) => void;
   setLanguage: (language: Language) => void;
+  setTheme: (theme: Theme) => void;
+  setPopup: (group: NoticeGroup, enabled: boolean) => void;
+  toggleFavorite: (productId: ProductId) => void;
   setConnectionStatus: (status: ConnectionStatus) => void;
   setPerformanceMode: (mode: PerformanceMode) => void;
   setDevicePermission: (device: Device, state: DeviceState) => void;
@@ -134,6 +136,7 @@ type StateData = Omit<
   | "setDevicePermission" | "notify" | "dismissToast" | "setUnity" | "setLayout"
   | "setAssistant" | "setPlayer" | "setPlayerPosition" | "openInspector" | "closeInspector"
   | "openCheckout" | "closeCheckout" | "setLastOrder" | "reset"
+  | "setTheme" | "setPopup" | "toggleFavorite"
 >;
 
 const anonymousSession: SessionState = {
@@ -147,13 +150,11 @@ const anonymousSession: SessionState = {
 
 function initialData(): StateData {
   return {
+    ...defaultPreferences(),
     session: { ...anonymousSession },
     cart: null,
     subtitle: null,
     subtitleHistory: [],
-    accessibilityMode: false,
-    highContrast: false,
-    language: "vi",
     connectionStatus: "idle",
     performanceMode: "normal",
     devicePermissions: { microphone: "unknown", camera: "unknown" },
@@ -186,8 +187,8 @@ export const useStore = create<StoreState>()((set, get) => ({
     }),
 
   clearSession: () => {
-    const { language, accessibilityMode, highContrast } = get();
-    set({ ...initialData(), language, accessibilityMode, highContrast });
+    const { language, theme, accessibilityMode, highContrast, popups, favorites } = get();
+    set({ ...initialData(), language, theme, accessibilityMode, highContrast, popups, favorites });
   },
 
   setCart: (cart) => {
@@ -239,6 +240,14 @@ export const useStore = create<StoreState>()((set, get) => ({
   setAccessibilityMode: (enabled) => set({ accessibilityMode: enabled }),
   setHighContrast: (enabled) => set({ highContrast: enabled }),
   setLanguage: (language) => set({ language }),
+  setTheme: (theme) => set({ theme }),
+  setPopup: (group, enabled) => set((state) => ({ popups: { ...state.popups, [group]: enabled } })),
+  toggleFavorite: (productId) =>
+    set((state) => ({
+      favorites: state.favorites.includes(productId)
+        ? state.favorites.filter((id) => id !== productId)
+        : [...state.favorites, productId],
+    })),
   setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
   setPerformanceMode: (performanceMode) => set({ performanceMode }),
 
