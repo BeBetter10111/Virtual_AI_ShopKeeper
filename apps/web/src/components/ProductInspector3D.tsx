@@ -7,8 +7,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useText } from "../i18n";
 import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
-import { productColor, productKind } from "../utils/productLook";
+import { productKind } from "../utils/productLook";
 import { disposeModel } from "../utils/resourceDisposer";
+import { ProductArt } from "./ProductArt";
 
 class PreviewBoundary extends Component<{ children: ReactNode; message: string }, { failed: boolean }> {
   state = { failed: false };
@@ -54,10 +55,10 @@ function Model({ product }: { product: ProductDetail }) {
 
   if (failed) return <p role="status">{t.previewFailed}</p>;
   if (url && !model) return <p role="status">{t.previewLoading}</p>;
-  const fallbackColor = productColor(product.name);
-  const kind = productKind(product.waypoint_id);
-  const shoes = kind === "shoes";
-  const pants = kind === "pants";
+  // No product has a model yet, so most products show their illustration.
+  if (!model) {
+    return <div className="product-preview"><ProductArt name={product.name} kind={productKind(product.waypoint_id)} /></div>;
+  }
   return <div className="product-preview">
     <Canvas camera={{ position: [2.5, 1.4, 3], fov: 40 }} dpr={low ? 1 : [1, 1.5]} frameloop="demand"
       fallback={<p>{t.previewFailed}</p>}>
@@ -65,22 +66,11 @@ function Model({ product }: { product: ProductDetail }) {
       <hemisphereLight intensity={2.2} color="#fff8ed" groundColor="#a19b89" />
       <directionalLight position={[3, 4, 2]} intensity={2.5} />
       <Bounds fit clip observe margin={1.4}>
-        {model ? <primitive object={model} dispose={null} /> : <group>
-          <mesh position={[0, 0.25, 0]}>
-            <boxGeometry args={shoes ? [0.88, 0.27, 0.64] : [0.75, pants ? 0.35 : 0.95, 0.22]} />
-            <meshStandardMaterial color={fallbackColor} roughness={0.85} />
-          </mesh>
-          {!shoes && [-1, 1].map((side) => <mesh key={side}
-            position={[side * (pants ? 0.2 : 0.47), pants ? -0.35 : 0.43, 0]}
-            rotation={[0, 0, pants ? 0 : side * 0.65]}>
-            <boxGeometry args={[pants ? 0.32 : 0.24, pants ? 0.93 : 0.56, 0.19]} />
-            <meshStandardMaterial color={fallbackColor} roughness={0.9} />
-          </mesh>)}
-        </group>}
+        <primitive object={model} dispose={null} />
       </Bounds>
       <OrbitControls makeDefault enablePan={false} />
     </Canvas>
-    {model && <p>{t.previewNote}</p>}
+    <p>{t.previewNote}</p>
   </div>;
 }
 
