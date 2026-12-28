@@ -258,7 +258,9 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .catalog-heading h2 { font-size: 1.5rem; letter-spacing: -.02em; }
 .aisles { margin-bottom: 1rem; }
 .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 1rem; }
-.catalog li { display: grid; }
+.catalog li { position: relative; display: grid; }
+.favorite { position: absolute; top: .85rem; right: .85rem; border-radius: 50%; color: var(--ink); background: var(--surface); }
+.favorite[aria-pressed="true"] { color: var(--danger); }
 .product-card {
   display: grid;
   grid-template-rows: auto 1fr auto;
