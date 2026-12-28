@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { unityBridge } from "../bridge/unityBridge";
-import { api, ApiClientError } from "../services/apiClient";
+import { api, ApiClientError, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
 
 export function useCartSync(): void {
@@ -12,7 +12,7 @@ export function useCartSync(): void {
     if (!sessionId) return;
     let current = true;
     void api.getCart().catch((error: unknown) => {
-      if (current && error instanceof ApiClientError) useStore.getState().notify(error.message, "warning");
+      if (current && error instanceof ApiClientError) useStore.getState().notify(describeError(error), "warning");
     });
     return () => { current = false; };
   }, [sessionId]);
