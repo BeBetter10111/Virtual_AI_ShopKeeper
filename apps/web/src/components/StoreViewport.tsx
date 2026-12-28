@@ -2,12 +2,19 @@ import type { StoreLayout } from "@contracts";
 import { useRef, useState } from "react";
 import { unityBridge } from "../bridge/unityBridge";
 import { useUnityHost } from "../hooks/useUnityHost";
-import { useText } from "../i18n";
+import { getText, useText } from "../i18n";
 import { useStore } from "../store/useStore";
+import { matchesQuery } from "../utils/catalog";
 import { productKind } from "../utils/productLook";
 import { ProductArt } from "./ProductArt";
 
-export function StoreViewport({ layout }: { layout: StoreLayout }) {
+interface Props {
+  layout: StoreLayout;
+  query: string;
+  clearQuery: () => void;
+}
+
+export function StoreViewport({ layout, query, clearQuery }: Props) {
   const { t, price } = useText();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [retry, setRetry] = useState(0);
@@ -25,6 +32,14 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
     const kind = productKind(shelf.waypoint_id);
     return kind ? t.kinds[kind] : t.aisle(shelf.aisle_code);
   };
+  // Product names are English, so the type is searchable in both languages.
+  const words = (shelf: StoreLayout["shelves"][number], name: string) => {
+    const kind = productKind(shelf.waypoint_id);
+    return kind ? `${name} ${getText("vi").kinds[kind]} ${getText("en").kinds[kind]}` : name;
+  };
+  const products = visible.flatMap((shelf) => shelf.products
+    .filter((product) => matchesQuery(words(shelf, product.name), query))
+    .map((product) => ({ ...product, shelf })));
 
   return (
     <section className="storefront" aria-label={t.store3d}>
@@ -37,7 +52,7 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
             : <><p>{t.store3dLoading}</p><progress value={progress} max={1} aria-label={t.store3dLoading} /></>}
         </div>}
       </div>
-      <div className="catalog-heading">
+      <div className="catalog-heading" id="catalog" tabIndex={-1}>
         <h2>{t.products}</h2>
         <div className="chips" role="group" aria-label={t.filter}>
           <button className="chip" aria-pressed={!filter} onClick={() => setFilter(null)}>{t.all}</button>
@@ -48,14 +63,16 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
       {status === "ready" && <div className="chips aisles">{visible.map((shelf) =>
         <button key={shelf.waypoint_id} onClick={() => unityBridge.navigateToWaypoint(shelf.waypoint_id)}>
           {t.goToAisle(shelf.aisle_code)}</button>)}</div>}
-      <ul className="catalog">{visible.flatMap((shelf) => shelf.products.map((product) =>
+      {!products.length && <div className="empty"><strong>{t.nothingFound}</strong><p>{t.nothingFoundHint}</p>
+        <button onClick={() => { setFilter(null); clearQuery(); }}>{t.showAll}</button></div>}
+      <ul className="catalog">{products.map(({ shelf, ...product }) =>
         <li key={product.product_id}>
           <button className="product-card" onClick={() => openInspector(product.product_id)}>
             <ProductArt name={product.name} kind={productKind(shelf.waypoint_id)} />
             <span className="product-name">{product.name}</span>
             <span className="product-meta"><strong>{price(product.base_price)}</strong><span>{t.aisle(shelf.aisle_code)}</span></span>
           </button>
-        </li>))}</ul>
+        </li>)}</ul>
     </section>
   );
 }

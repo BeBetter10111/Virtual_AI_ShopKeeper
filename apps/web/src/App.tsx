@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CartPanel } from "./components/CartPanel";
 import { CheckoutDialog } from "./components/CheckoutDialog";
 import { FallbackChatPanel } from "./components/FallbackChatPanel";
+import { Icon } from "./components/Icon";
 import { NavRail } from "./components/NavRail";
 import { OnboardingGate } from "./components/OnboardingGate";
 import { PanelHost } from "./components/PanelHost";
@@ -37,6 +38,7 @@ function Store({ sessionId }: { sessionId: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [camera, setCamera] = useState(false);
   const [cameraAttempt, setCameraAttempt] = useState(0);
+  const [query, setQuery] = useState("");
   const [layoutError, setLayoutError] = useState(false);
   const [retry, setRetry] = useState(0);
   const session = useMultimodalSession();
@@ -62,10 +64,15 @@ function Store({ sessionId }: { sessionId: string }) {
           <h1>Virtual AI Shopkeeper</h1>
           <span className={"connection " + connection} role="status">{t.connection[connection]}</span>
         </div>
+        <form className="search" role="search" onSubmit={(event) => { event.preventDefault(); jumpTo("catalog"); }}>
+          <Icon name="search" />
+          <input type="search" aria-label={t.search} placeholder={t.searchPlaceholder} value={query} maxLength={100}
+            onChange={(event) => setQuery(event.target.value)} />
+        </form>
       </header>
       <main className="store-grid">
         <div>
-          {layout && <StoreViewport layout={layout} />}
+          {layout && <StoreViewport layout={layout} query={query} clearQuery={() => setQuery("")} />}
           {!layout && <div className="panel" role="status">
             {layoutError ? <><p>{t.catalogFailed}</p><button onClick={() => {
               setLayoutError(false);
