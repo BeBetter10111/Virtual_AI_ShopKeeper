@@ -19,6 +19,7 @@ const ProductInspector3D = lazy(() => import("./components/ProductInspector3D").
 
 function Store({ sessionId }: { sessionId: string }) {
   const { t } = useText();
+  const connection = useStore((state) => state.connectionStatus);
   const layout = useStore((state) => state.layout);
   const { inspectorProductId, checkoutOpen } = useStore((state) => state.ui);
   const permissions = useStore((state) => state.devicePermissions);
@@ -44,8 +45,14 @@ function Store({ sessionId }: { sessionId: string }) {
   return (
     <div className={highContrast ? "app high-contrast" : "app"}>
       <header>
-        <div><h1>Virtual AI Shopkeeper</h1><AccessibilityHUD /></div>
-        <button onClick={() => useStore.getState().clearSession()}>Leave store</button>
+        <div className="brand">
+          <h1>Virtual AI Shopkeeper</h1>
+          <span className={"connection " + connection} role="status">{t.connection[connection]}</span>
+        </div>
+        <div className="header-actions">
+          <AccessibilityHUD />
+          <button className="quiet" onClick={() => useStore.getState().clearSession()}>{t.leave}</button>
+        </div>
       </header>
       <main className="store-grid">
         <div>
