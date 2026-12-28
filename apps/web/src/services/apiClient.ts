@@ -263,7 +263,8 @@ export class ApiClient {
       auth: false,
       parse: parseSession,
     });
-    useStore.getState().setSession(session, request.mode === "guest");
+    useStore.getState().setSession(session, request.mode === "guest",
+      request.mode === "login" ? request.email : undefined);
     return session;
   }
 
@@ -276,7 +277,7 @@ export class ApiClient {
       auth: false,
       parse: parseSession,
     });
-    useStore.getState().setSession(session, false);
+    useStore.getState().setSession(session, false, email);
     return session;
   }
 
