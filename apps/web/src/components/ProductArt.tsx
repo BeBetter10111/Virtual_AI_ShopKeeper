@@ -4,6 +4,13 @@ const LINE = { fill: "none", stroke: "#10231e", strokeOpacity: 0.45, strokeWidth
 const SHADE = { fill: "#000", fillOpacity: 0.16 } as const;
 
 function shape(kind: ProductKind, name: string) {
+  if (kind === "shoes" && /boot/i.test(name)) {
+    return <>
+      <path d="M38 22h26v36c0 6 5 9 13 11 12 3 19 8 19 17v4H34v-4z" />
+      <path d="M34 88h63v8H34z" {...SHADE} />
+      <path d="M38 22h26v36c0 6 5 9 13 11 12 3 19 8 19 17v10H34V86l4-64zM34 88h62M38 32h26M53 40h9M53 48h9M53 56h9" {...LINE} />
+    </>;
+  }
   if (kind === "shoes") {
     return <>
       <path d="M20 48c8 6 20 5 26-4l24 20c8 5 28 4 31 16v8H18V58z" />
