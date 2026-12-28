@@ -194,3 +194,22 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 /* Illustrations */
 .product-art { display: grid; place-items: center; border-radius: .5rem; background: var(--tile); }
 .product-art svg { display: block; width: 100%; height: 100%; }
+
+/* Entrance */
+.entrance {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  width: min(100% - 2rem, 58rem);
+  margin: max(1rem, 50vh - 15rem) auto 1rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.entrance-intro, .entrance-form { display: grid; align-content: center; gap: 1.25rem; padding: clamp(1.5rem, 4vw, 3rem); }
+.entrance-intro { background: var(--tint); }
+.entrance-intro h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -.035em; line-height: 1.1; }
+.entrance-art { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+.entrance-art .product-art { background: var(--surface); padding: .5rem; }
+.entrance-form .hint { margin-top: .35rem; }
+.entrance-form details form { margin-top: .75rem; }
