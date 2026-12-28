@@ -10,16 +10,24 @@ import { useText } from "./i18n";
 import { useMultimodalSession } from "./hooks/useMultimodalSession";
 import { useWebcamVision } from "./hooks/useWebcamVision";
 import { api } from "./services/apiClient";
-import { useStore } from "./store/useStore";
+import { selectCartItemCount, useStore } from "./store/useStore";
 import "./app.css";
 
 const ProductInspector3D = lazy(() => import("./components/ProductInspector3D").then(
   ({ ProductInspector3D }) => ({ default: ProductInspector3D }),
 ));
 
+/** Scrolls to a panel and moves keyboard focus with it. */
+function jumpTo(id: string) {
+  const panel = document.getElementById(id);
+  panel?.scrollIntoView({ block: "start" });
+  panel?.focus({ preventScroll: true });
+}
+
 function Store({ sessionId }: { sessionId: string }) {
   const { t } = useText();
   const connection = useStore((state) => state.connectionStatus);
+  const cartCount = useStore(selectCartItemCount);
   const layout = useStore((state) => state.layout);
   const { inspectorProductId, checkoutOpen } = useStore((state) => state.ui);
   const permissions = useStore((state) => state.devicePermissions);
@@ -51,6 +59,7 @@ function Store({ sessionId }: { sessionId: string }) {
         </div>
         <div className="header-actions">
           <AccessibilityHUD />
+          <button onClick={() => jumpTo("cart")}>{t.cart}{cartCount ? <span className="count">{cartCount}</span> : null}</button>
           <button className="quiet" onClick={() => useStore.getState().clearSession()}>{t.leave}</button>
         </div>
       </header>
