@@ -28,7 +28,7 @@ import {
   selectNeedsFallback,
   useStore,
 } from "./store/useStore";
-import { matchesQuery } from "./utils/catalog";
+import { matchesQuery, sortProducts } from "./utils/catalog";
 import { productColor, productKind } from "./utils/productLook";
 
 // --- Fixtures ----------------------------------------------------------------------
@@ -1076,5 +1076,11 @@ describe("catalog search", () => {
     expect(matchesQuery("Blue Oxford Shirt", "jacket")).toBe(false);
     expect(matchesQuery("anything", "  ")).toBe(true);
     expect(matchesQuery("Đen", "den")).toBe(true);
+  });
+
+  it("sorts without changing the original list", () => {
+    const list = [{ name: "B", base_price: 2 }, { name: "C", base_price: 1 }, { name: "A", base_price: 3 }];
+    const names = (order: Parameters<typeof sortProducts>[1]) => sortProducts(list, order).map((p) => p.name).join("");
+    expect([names("default"), names("price-asc"), names("price-desc"), names("name")]).toEqual(["BCA", "CBA", "ABC", "ABC"]);
   });
 });
