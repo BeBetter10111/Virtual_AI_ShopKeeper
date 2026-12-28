@@ -1,9 +1,17 @@
 import type { VisualSearchResponse } from "@contracts";
-import { useState, type FormEvent } from "react";
-import { api, ApiClientError } from "../services/apiClient";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useText } from "../i18n";
+import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
 
-export function FallbackChatPanel({ sendText }: { sendText: (text: string, wantAudio: boolean) => boolean }) {
+interface Props {
+  sendText: (text: string, wantAudio: boolean) => boolean;
+  /** Microphone and camera controls, shown under the message box. */
+  children: ReactNode;
+}
+
+export function FallbackChatPanel({ sendText, children }: Props) {
+  const { t } = useText();
   const history = useStore((state) => state.subtitleHistory);
   const connection = useStore((state) => state.connectionStatus);
   const thinking = useStore((state) => state.assistant.thinking);
@@ -14,6 +22,7 @@ export function FallbackChatPanel({ sendText }: { sendText: (text: string, wantA
   const [results, setResults] = useState<VisualSearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState("");
+  const connected = connection === "connected";
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,46 +35,48 @@ export function FallbackChatPanel({ sendText }: { sendText: (text: string, wantA
     try {
       setResults(await api.visualSearch(image, String(form.get("query") ?? "").trim()));
     } catch (failure) {
-      setError(failure instanceof ApiClientError ? failure.message : "Could not search this photo.");
+      setError(describeError(failure));
     } finally {
       setSearching(false);
     }
   }
 
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function send() {
     const message = text.trim();
-    if (!message) return;
-    if (sendText(message, wantAudio)) setText("");
+    if (connected && message && sendText(message, wantAudio)) setText("");
   }
 
-  return <section className="panel" aria-label="Shopkeeper chat">
-    <h2>Ask the shopkeeper</h2>
-    <div className="chat-log" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
-      {history.map((line) => <p key={line.id}><strong>{line.speaker === "user" ? "You" : "Shopkeeper"}</strong> {line.text}</p>)}
-      {thinking && <p>Thinking…</p>}
+  return <section className="panel" id="assistant" tabIndex={-1} aria-label={t.assistant}>
+    <h2>{t.assistant}</h2>
+    <div className="chat-log" role="log" aria-live="polite" aria-label={t.conversation} tabIndex={0}>
+      {!history.length && <p className="bubble">{t.greeting}</p>}
+      {history.map((line) => <p key={line.id} className={line.speaker === "user" ? "bubble mine" : "bubble"}>
+        <span className="sr-only">{line.speaker === "user" ? t.you : t.shopkeeper}: </span>{line.text}</p>)}
+      {thinking && <p className="bubble pending">{t.thinking}</p>}
     </div>
-    <form onSubmit={send}>
-      <label>Message <textarea value={text} onChange={(event) => setText(event.target.value)} maxLength={1000} rows={2} required /></label>
-      <label className="check"><input type="checkbox" checked={wantAudio}
-        onChange={(event) => setWantAudio(event.target.checked)} /> Read replies aloud</label>
-      <button disabled={connection !== "connected" || !text.trim()}>Send</button>
+    <form className="composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
+      <textarea aria-label={t.message} placeholder={t.messagePlaceholder} value={text} maxLength={1000} rows={1} required
+        onChange={(event) => setText(event.target.value)} />
+      <button className="primary" disabled={!connected || !text.trim()}>{t.send}</button>
     </form>
+    <label className="check"><input type="checkbox" checked={wantAudio}
+      onChange={(event) => setWantAudio(event.target.checked)} /> {t.readAloud}</label>
+    {children}
     <details open={camera === "denied" || camera === "unavailable" || undefined}>
-      <summary>Search with a photo</summary>
+      <summary>{t.photoSearch}</summary>
       <form onSubmit={(event) => void search(event)}>
-        <label>Product photo <input type="file" name="photo" accept="image/jpeg,image/png" required /></label>
-        <label>What are you looking for? <input name="query" maxLength={200} /></label>
-        <button disabled={searching}>{searching ? "Searching…" : "Find matches"}</button>
+        <label>{t.photo} <input type="file" name="photo" accept="image/jpeg,image/png" required /></label>
+        <label>{t.photoQuery} <input name="query" maxLength={200} /></label>
+        <button disabled={searching}>{searching ? t.searching : t.findMatches}</button>
       </form>
-      {error && <p role="alert">{error}</p>}
-      {results && <div aria-live="polite">
-        <p>{results.detected_color_name}{results.quality_warning ? " · Try a better-lit photo" : ""}</p>
-        {!results.matches.length && <p>No matches found.</p>}
+      {error && <p className="alert" role="alert">{error}</p>}
+      {results && <div className="results" aria-live="polite">
+        <p>{t.detectedColor(results.detected_color_name)}{results.quality_warning ? ` · ${t.betterPhoto}` : ""}</p>
+        {!results.matches.length && <p>{t.noMatches}</p>}
         <ul>{[...results.matches, ...results.alternatives.filter((item) =>
           !results.matches.some((match) => match.product_id === item.product_id))].map((item) =>
           <li key={item.product_id}><button className="link-button" type="button"
-            onClick={() => openInspector(item.product_id)}>{item.name}{item.in_stock ? "" : " (out of stock)"}</button></li>)}</ul>
+            onClick={() => openInspector(item.product_id)}>{item.name}{item.in_stock ? "" : ` (${t.outOfStock})`}</button></li>)}</ul>
       </div>}
     </details>
   </section>;

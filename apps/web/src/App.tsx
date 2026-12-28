@@ -58,35 +58,38 @@ function Store({ sessionId }: { sessionId: string }) {
           </div>}
         </div>
         <aside>
-          <section className="panel" aria-label="Voice and camera controls">
-            <h2>Voice and camera</h2>
-            <label>Microphone <select value={session.audioMode} onChange={(event) => {
-              const mode = event.target.value;
-              if (mode === "ptt" || mode === "vad" || mode === "off") void session.changeAudioMode(mode);
-            }}>
-              <option value="off">Off</option><option value="ptt">Push to talk</option><option value="vad">Detect speech</option>
-            </select></label>
-            {session.audioMode === "ptt" && <button className="talk" onPointerDown={(event) => {
+          <FallbackChatPanel sendText={session.sendText}>
+            <div className="devices">
+              <label>{t.microphone} <select value={session.audioMode} onChange={(event) => {
+                const mode = event.target.value;
+                if (mode === "ptt" || mode === "vad" || mode === "off") void session.changeAudioMode(mode);
+              }}>
+                <option value="off">{t.micOff}</option><option value="ptt">{t.micPtt}</option><option value="vad">{t.micVad}</option>
+              </select></label>
+              <div className="device">
+                <span aria-hidden="true">{t.camera}</span>
+                <button onClick={() => {
+                  if (camera && cameraBlocked) {
+                    useStore.getState().setDevicePermission("camera", "unknown");
+                    setCameraAttempt((attempt) => attempt + 1);
+                  } else {
+                    setCamera(!camera);
+                  }
+                }}><span className="sr-only">{t.camera}: </span>{camera && !cameraBlocked ? t.cameraOff : t.cameraOn}</button>
+              </div>
+            </div>
+            {session.audioMode === "ptt" && <button className="talk wide" onPointerDown={(event) => {
               event.currentTarget.setPointerCapture(event.pointerId);
               session.pushToTalk(true);
             }} onPointerUp={() => session.pushToTalk(false)} onPointerCancel={() => session.pushToTalk(false)}
               onLostPointerCapture={() => session.pushToTalk(false)}
               onKeyDown={(event) => { if ((event.key === " " || event.key === "Enter") && !event.repeat) session.pushToTalk(true); }}
               onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") session.pushToTalk(false); }}
-              onBlur={() => session.pushToTalk(false)}>Hold to talk</button>}
-            {microphoneBlocked && <p role="status">Microphone unavailable. Use text chat below.</p>}
-            <button onClick={() => {
-              if (camera && cameraBlocked) {
-                useStore.getState().setDevicePermission("camera", "unknown");
-                setCameraAttempt((attempt) => attempt + 1);
-              } else {
-                setCamera(!camera);
-              }
-            }}>{camera && !cameraBlocked ? "Turn camera off" : "Turn camera on"}</button>
-            <video ref={video} autoPlay muted playsInline hidden={!camera || cameraBlocked} aria-label="Camera preview" />
-            {cameraBlocked && <p role="status">Camera unavailable. Upload a photo below.</p>}
-          </section>
-          <FallbackChatPanel sendText={session.sendText} />
+              onBlur={() => session.pushToTalk(false)}>{t.holdToTalk}</button>}
+            {microphoneBlocked && <p className="notice" role="status">{t.micBlocked}</p>}
+            <video ref={video} autoPlay muted playsInline hidden={!camera || cameraBlocked} aria-label={t.cameraPreview} />
+            {cameraBlocked && <p className="notice" role="status">{t.cameraBlocked}</p>}
+          </FallbackChatPanel>
           <CartPanel />
         </aside>
       </main>
