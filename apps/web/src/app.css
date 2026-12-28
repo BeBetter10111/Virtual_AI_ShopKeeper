@@ -252,6 +252,11 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
   background: var(--surface);
   box-shadow: 0 .6rem 1.6rem #10252026;
 }
+.toasts { position: fixed; z-index: 5; left: 1rem; bottom: 1rem; display: grid; gap: .5rem; width: min(24rem, calc(100vw - 2rem)); pointer-events: none; }
+.toasts p { padding: .75rem 1rem; border-radius: .5rem; color: #fff; background: #173f35; }
+.toasts .toast-warning, .toasts .toast-error { background: #7a2a1e; }
+.high-contrast .toasts p { border: 2px solid #fff; background: #000; }
+
 /* Page */
 .store-grid {
   display: grid;
