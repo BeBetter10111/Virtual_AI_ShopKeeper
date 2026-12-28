@@ -59,6 +59,9 @@ export function FallbackChatPanel({ sendText, children }: Props) {
         <span className="sr-only">{line.speaker === "user" ? t.you : t.shopkeeper}: </span>{line.text}</p>)}
       {thinking && <p className="bubble pending">{t.thinking}</p>}
     </div>
+    {!history.length && <div className="chips">{t.suggestions.map((suggestion) =>
+      <button key={suggestion} className="chip" disabled={!connected}
+        onClick={() => sendText(suggestion, wantAudio)}>{suggestion}</button>)}</div>}
     <form className="composer" onSubmit={(event) => { event.preventDefault(); send(); }}>
       <textarea aria-label={t.message} placeholder={t.messagePlaceholder} value={text} maxLength={1000} rows={1} required
         onChange={(event) => setText(event.target.value)} />
