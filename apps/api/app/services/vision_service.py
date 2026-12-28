@@ -440,7 +440,8 @@ class ClipEncoder:
         return EncodedImage(
             embedding=[float(v) for v in features[0].tolist()],
             label_probs={
-                spec.label: float(p) for spec, p in zip(self._labels, probs.tolist())
+                spec.label: float(p)
+                for spec, p in zip(self._labels, probs.tolist(), strict=True)
             },
         )
 
