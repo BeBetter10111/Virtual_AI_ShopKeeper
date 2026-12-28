@@ -232,6 +232,15 @@ class Order(ContractModel):
     items: Annotated[list[CartItem], Field(min_length=1)]
 
 
+class OrderHistoryEntry(ContractModel):
+    order: Order
+    created_at: str  # ISO 8601, with time zone
+
+
+class OrderHistory(ContractModel):
+    orders: list[OrderHistoryEntry]
+
+
 # ---------------------------------------------------------------------------
 # Unity bridge: React -> Unity commands
 # ---------------------------------------------------------------------------
