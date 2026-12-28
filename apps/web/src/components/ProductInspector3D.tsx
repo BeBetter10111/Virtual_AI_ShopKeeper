@@ -1,7 +1,7 @@
 import { Bounds, OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import type { ProductDetail } from "@contracts";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { useText } from "../i18n";
@@ -84,7 +84,9 @@ export function ProductInspector3D({ productId }: { productId: string }) {
   const [adding, setAdding] = useState(false);
   const close = useStore((state) => state.closeInspector);
 
-  useEffect(() => {
+  // A layout effect closes the dialog while it is still on the page, so the browser can
+  // return keyboard focus to the button that opened it.
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (document.pointerLockElement) document.exitPointerLock();
     element?.showModal();
