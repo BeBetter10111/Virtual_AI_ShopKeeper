@@ -27,7 +27,11 @@ export function AccessibilityHUD() {
 
   return <>
     <LanguageSelect />
-    <details className="menu" ref={menu}>
+    <details className="menu" ref={menu} onKeyDown={(event) => {
+      if (event.key !== "Escape" || !menu.current?.open) return;
+      menu.current.open = false;
+      menu.current.querySelector("summary")?.focus();
+    }}>
       <summary>{t.accessibility}</summary>
       <div className="menu-body">
         <label className="check"><input type="checkbox" checked={accessibilityMode}
