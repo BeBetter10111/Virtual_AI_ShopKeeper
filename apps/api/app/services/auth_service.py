@@ -225,6 +225,6 @@ async def login(
 
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
     user = await db.get(User, claims.user_id)
-    if user is None:
+    if user is None or claims.password_tag != _password_tag(user.password_hash):
         raise AuthError("Invalid or expired access token.")
     return user
