@@ -149,20 +149,28 @@ def decode_access_token(token: str, settings: Settings) -> TokenClaims:
 # Sessions 
 
 
+def _session_response(
+    user: User, session_id: str, settings: Settings
+) -> c.SessionResponse:
+    return c.SessionResponse(
+        access_token=create_access_token(
+            user.id, session_id, settings, password_hash=user.password_hash
+        ),
+        session_id=session_id,
+        user_id=str(user.id),
+        expires_in=settings.access_token_ttl_seconds,
+    )
+
+
 async def _open_session(
     db: AsyncSession, user: User, settings: Settings
 ) -> c.SessionResponse:
     chat_session = ChatSession(user_id=user.id)
     db.add(chat_session)
     await db.flush()
-    session_id = str(chat_session.id)
+    response = _session_response(user, str(chat_session.id), settings)
     await db.commit()
-    return c.SessionResponse(
-        access_token=create_access_token(user.id, session_id, settings),
-        session_id=session_id,
-        user_id=str(user.id),
-        expires_in=settings.access_token_ttl_seconds,
-    )
+    return response
 
 
 async def start_guest_session(
