@@ -207,9 +207,9 @@ describe("store", () => {
     const state = useStore.getState();
     state.openInspector("prod_002");
     state.openCheckout();
-    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_002", checkoutOpen: true });
+    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_002", checkoutOpen: true, panel: null });
     useStore.getState().closeInspector();
-    expect(useStore.getState().ui).toEqual({ inspectorProductId: null, checkoutOpen: true });
+    expect(useStore.getState().ui).toEqual({ inspectorProductId: null, checkoutOpen: true, panel: null });
     useStore.getState().closeCheckout();
     expect(useStore.getState().ui.checkoutOpen).toBe(false);
   });
@@ -561,7 +561,7 @@ describe("unity bridge: events", () => {
     const { bridge } = makeBridge();
     bridge.handleEvent("ON_PRODUCT_INSPECT_CLICKED", '{"product_id":"prod_003"}');
     bridge.handleEvent("ON_CHECKOUT_COUNTER_ENTERED", "{}");
-    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_003", checkoutOpen: true });
+    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_003", checkoutOpen: true, panel: null });
   });
 
   it("switches to low performance mode once and tells the shopper once", () => {

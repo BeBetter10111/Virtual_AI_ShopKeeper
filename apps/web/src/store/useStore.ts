@@ -58,6 +58,9 @@ export interface Notice extends Toast {
   read: boolean;
 }
 
+/** The panels opened from the navigation. */
+export type Panel = "favorites" | "orders" | "notifications" | "settings" | "account" | "more";
+
 export interface UnityState {
   status: UnityStatus;
   /** 0 to 1, while loading. */
@@ -80,6 +83,7 @@ export interface PlayerState {
 export interface UiState {
   inspectorProductId: ProductId | null;
   checkoutOpen: boolean;
+  panel: Panel | null;
 }
 
 const SUBTITLE_HISTORY_LIMIT = 30;
@@ -140,6 +144,8 @@ export interface StoreState extends Preferences {
   closeInspector: () => void;
   openCheckout: () => void;
   closeCheckout: () => void;
+  openPanel: (panel: Panel) => void;
+  closePanel: () => void;
   setLastOrder: (order: Order | null) => void;
   reset: () => void;
 }
@@ -153,6 +159,7 @@ type StateData = Omit<
   | "setAssistant" | "setPlayer" | "setPlayerPosition" | "openInspector" | "closeInspector"
   | "openCheckout" | "closeCheckout" | "setLastOrder" | "reset"
   | "setTheme" | "setPopup" | "toggleFavorite" | "markNoticesRead" | "clearNotices"
+  | "openPanel" | "closePanel"
 >;
 
 const anonymousSession: SessionState = {
@@ -181,7 +188,7 @@ function initialData(): StateData {
     assistant: { activeResponseId: null, speaking: false, thinking: false },
     player: { aisle: null, gazeProductId: null },
     playerPosition: null,
-    ui: { inspectorProductId: null, checkoutOpen: false },
+    ui: { inspectorProductId: null, checkoutOpen: false, panel: null },
     lastOrder: null,
   };
 }
@@ -322,6 +329,8 @@ export const useStore = create<StoreState>()((set, get) => ({
     set((state) => ({ ui: { ...state.ui, inspectorProductId: null } })),
   openCheckout: () => set((state) => ({ ui: { ...state.ui, checkoutOpen: true } })),
   closeCheckout: () => set((state) => ({ ui: { ...state.ui, checkoutOpen: false } })),
+  openPanel: (panel) => set((state) => ({ ui: { ...state.ui, panel } })),
+  closePanel: () => set((state) => ({ ui: { ...state.ui, panel: null } })),
   setLastOrder: (lastOrder) => set({ lastOrder }),
 
   reset: () => set({ ...initialData() }),
