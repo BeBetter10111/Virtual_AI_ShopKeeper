@@ -3,6 +3,7 @@ import { useText } from "../i18n";
 import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
 import { LanguageSelect } from "./LanguageSelect";
+import { ProductArt } from "./ProductArt";
 
 export function OnboardingGate() {
   const { t } = useText();
@@ -36,6 +37,12 @@ export function OnboardingGate() {
       <div className="entrance-intro">
         <h1>Virtual AI Shopkeeper</h1>
         <p>{t.tagline}</p>
+        <div className="entrance-art">
+          <ProductArt name="Red Shirt" kind="shirt" />
+          <ProductArt name="Denim Jacket" kind="jacket" />
+          <ProductArt name="Khaki Chinos" kind="pants" />
+          <ProductArt name="White Sneakers" kind="shoes" />
+        </div>
       </div>
       <div className="entrance-form">
         <LanguageSelect />
