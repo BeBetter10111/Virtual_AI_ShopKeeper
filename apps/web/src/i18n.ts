@@ -42,6 +42,12 @@ const en = {
   catalogLoading: "Loading the catalog…",
   catalogFailed: "The product catalog could not be loaded.",
   catalogRetry: "Load again",
+  // 3D store
+  store3d: "Virtual store",
+  store3dHelp: "3D store. Use WASD to move, E to inspect, and Escape to release the mouse.",
+  store3dLoading: "Opening the 3D store…",
+  store3dUnavailable: "The 3D store is not available. You can still shop below.",
+  store3dRetry: "Try 3D again",
 };
 
 export type Text = typeof en;
@@ -82,6 +88,11 @@ const vi: Text = {
   catalogLoading: "Đang tải sản phẩm…",
   catalogFailed: "Chưa tải được danh sách sản phẩm.",
   catalogRetry: "Tải lại",
+  store3d: "Cửa hàng ảo",
+  store3dHelp: "Cửa hàng 3D. Dùng WASD để di chuyển, E để xem sản phẩm, Escape để thả chuột.",
+  store3dLoading: "Đang mở cửa hàng 3D…",
+  store3dUnavailable: "Chưa có cửa hàng 3D. Bạn vẫn mua sắm được ở bên dưới.",
+  store3dRetry: "Thử lại 3D",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
