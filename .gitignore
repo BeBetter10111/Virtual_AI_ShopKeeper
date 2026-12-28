@@ -30,6 +30,9 @@ Build/
 *.sln
 *.user
 *.unitypackage
+apps/unity-client/UserSettings/
+apps/unity-client/MemoryCaptures/
+apps/web/public/webgl-build/
 
 # IDE and operating system
 .vscode/

@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import hashlib
+import hmac
 import re
 import time
 import uuid
@@ -36,7 +37,7 @@ class AuthError(Exception):
 
 
 class RegistrationError(Exception):
-    """Invalid registration data (HTTP 422)."""
+    """Invalid registration or account data (HTTP 422)."""
 
     code: c.ApiErrorCode = "VALIDATION_ERROR"
     status_code: int = 422
@@ -51,6 +52,7 @@ class RegistrationError(Exception):
 class TokenClaims:
     user_id: uuid.UUID
     session_id: str
+    password_tag: str | None = None
 
 
 def normalize_email(email: str) -> str:
@@ -93,15 +95,36 @@ def _dummy_hash_for(rounds: int) -> str:
 # Tokens 
 
 
+def _password_tag(password_hash: str | None) -> str | None:
+    """Ties a token to the password it was issued under (None for a guest).
+
+    Changing the password changes the tag, which invalidates older tokens. The bcrypt
+    hash is the HMAC key, so the tag reveals nothing about it.
+    """
+    if password_hash is None:
+        return None
+    key = password_hash.encode("ascii")
+    return hmac.new(key, b"access-token", hashlib.sha256).hexdigest()[:32]
+
+
 def create_access_token(
     user_id: uuid.UUID,
     session_id: str,
     settings: Settings,
     ttl_seconds: int | None = None,
+    password_hash: str | None = None,
 ) -> str:
     now = int(time.time())
     ttl = settings.access_token_ttl_seconds if ttl_seconds is None else ttl_seconds
-    claims = {"sub": str(user_id), "sid": session_id, "iat": now, "exp": now + ttl}
+    claims: dict[str, Any] = {
+        "sub": str(user_id),
+        "sid": session_id,
+        "iat": now,
+        "exp": now + ttl,
+    }
+    tag = _password_tag(password_hash)
+    if tag is not None:
+        claims["pwt"] = tag
     return jwt.encode(claims, settings.jwt_secret_key, algorithm=JWT_ALGORITHM)
 
 
@@ -113,8 +136,11 @@ def decode_access_token(token: str, settings: Settings) -> TokenClaims:
             algorithms=[JWT_ALGORITHM],
             options={"require": ["exp", "sub", "sid"]},
         )
+        tag = claims.get("pwt")
         return TokenClaims(
-            user_id=uuid.UUID(str(claims["sub"])), session_id=str(claims["sid"])
+            user_id=uuid.UUID(str(claims["sub"])),
+            session_id=str(claims["sid"]),
+            password_tag=None if tag is None else str(tag),
         )
     except (jwt.PyJWTError, ValueError) as exc:
         raise AuthError("Invalid or expired access token.") from exc
@@ -123,20 +149,28 @@ def decode_access_token(token: str, settings: Settings) -> TokenClaims:
 # Sessions 
 
 
+def _session_response(
+    user: User, session_id: str, settings: Settings
+) -> c.SessionResponse:
+    return c.SessionResponse(
+        access_token=create_access_token(
+            user.id, session_id, settings, password_hash=user.password_hash
+        ),
+        session_id=session_id,
+        user_id=str(user.id),
+        expires_in=settings.access_token_ttl_seconds,
+    )
+
+
 async def _open_session(
     db: AsyncSession, user: User, settings: Settings
 ) -> c.SessionResponse:
     chat_session = ChatSession(user_id=user.id)
     db.add(chat_session)
     await db.flush()
-    session_id = str(chat_session.id)
+    response = _session_response(user, str(chat_session.id), settings)
     await db.commit()
-    return c.SessionResponse(
-        access_token=create_access_token(user.id, session_id, settings),
-        session_id=session_id,
-        user_id=str(user.id),
-        expires_in=settings.access_token_ttl_seconds,
-    )
+    return response
 
 
 async def start_guest_session(
@@ -151,16 +185,20 @@ async def start_guest_session(
     return await _open_session(db, user, settings)
 
 
-async def register_user(
-    db: AsyncSession, request: c.RegisterRequest, settings: Settings
-) -> c.SessionResponse:
-    email = normalize_email(request.email)
+async def _available_email(db: AsyncSession, raw: str) -> str:
+    email = normalize_email(raw)
     if not EMAIL_PATTERN.match(email):
         raise RegistrationError("Email address is not valid.", "email")
     taken = await db.scalar(select(User.id).where(User.email == email))
     if taken is not None:
         raise RegistrationError("Email is already registered.", "email")
+    return email
 
+
+async def register_user(
+    db: AsyncSession, request: c.RegisterRequest, settings: Settings
+) -> c.SessionResponse:
+    email = await _available_email(db, request.email)
     user = User(
         email=email,
         password_hash=await hash_password(request.password),
@@ -189,8 +227,61 @@ async def login(
     return await _open_session(db, user, settings)
 
 
+async def _lock_user(db: AsyncSession, user_id: uuid.UUID) -> User:
+    """The user row, locked and fresh, so two account changes cannot overlap."""
+    user = await db.get(User, user_id, with_for_update=True, populate_existing=True)
+    if user is None:
+        raise AuthError("Invalid or expired access token.")
+    return user
+
+
+async def upgrade_guest(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    session_id: str,
+    request: c.UpgradeRequest,
+    settings: Settings,
+) -> c.SessionResponse:
+    """Give a guest an email and password; the user id, cart and orders stay."""
+    email = await _available_email(db, request.email)
+    password_hash = await hash_password(request.password)
+    user = await _lock_user(db, user_id)
+    if not user.is_guest:
+        raise RegistrationError("This session already has an account.", "session")
+    user.email = email
+    user.password_hash = password_hash
+    user.is_guest = False
+    response = _session_response(user, session_id, settings)
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise RegistrationError("Email is already registered.", "email") from exc
+    return response
+
+
+async def change_password(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    session_id: str,
+    request: c.PasswordChangeRequest,
+    settings: Settings,
+) -> c.SessionResponse:
+    """Replace the password. Every token issued before stops working."""
+    user = await _lock_user(db, user_id)
+    if user.password_hash is None:
+        raise RegistrationError("A guest has no password.", "session")
+    # 422, not 401: the caller is signed in, only the typed password is wrong.
+    if not await verify_password(request.current_password, user.password_hash):
+        raise RegistrationError("Current password is wrong.", "current_password")
+    user.password_hash = await hash_password(request.new_password)
+    response = _session_response(user, session_id, settings)
+    await db.commit()
+    return response
+
+
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
     user = await db.get(User, claims.user_id)
-    if user is None:
+    if user is None or claims.password_tag != _password_tag(user.password_hash):
         raise AuthError("Invalid or expired access token.")
     return user

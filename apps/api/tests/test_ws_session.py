@@ -239,10 +239,10 @@ class FakeWebSocket:
         return [m for m in self.sent if m["type"] == kind]
 
     async def next(
-        self, kind: str | None = None, timeout: float = 2.0
+        self, kind: str | None = None, timeout_s: float = 2.0
     ) -> dict[str, Any]:
         """The next unread message (of `kind`, skipping others)."""
-        deadline = time.perf_counter() + timeout
+        deadline = time.perf_counter() + timeout_s
         while time.perf_counter() < deadline:
             while self._cursor < len(self.sent):
                 message = self.sent[self._cursor]
@@ -254,8 +254,8 @@ class FakeWebSocket:
         raise AssertionError(f"timed out waiting for {wanted}; got {self.sent}")
 
 
-async def wait_until(condition: Callable[[], bool], timeout: float = 2.0) -> None:
-    deadline = time.perf_counter() + timeout
+async def wait_until(condition: Callable[[], bool], timeout_s: float = 2.0) -> None:
+    deadline = time.perf_counter() + timeout_s
     while time.perf_counter() < deadline:
         if condition():
             return
@@ -346,9 +346,9 @@ def chunks_of(
     return [p for p in found if response_id is None or p["response_id"] == response_id]
 
 
-async def wait_final(websocket: FakeWebSocket, timeout: float = 3.0) -> str:
+async def wait_final(websocket: FakeWebSocket, timeout_s: float = 3.0) -> str:
     await wait_until(
-        lambda: any(p["is_final"] for p in chunks_of(websocket)), timeout
+        lambda: any(p["is_final"] for p in chunks_of(websocket)), timeout_s
     )
     return next(p["response_id"] for p in chunks_of(websocket) if p["is_final"])
 

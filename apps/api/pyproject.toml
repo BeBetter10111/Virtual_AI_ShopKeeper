@@ -21,6 +21,7 @@ namespace_packages = true
 # Third-party libraries without type information used by later tasks.
 [[tool.mypy.overrides]]
 module = [
+  "azure.*",
   "pgvector.*",
   "cv2.*",
   "open_clip.*",

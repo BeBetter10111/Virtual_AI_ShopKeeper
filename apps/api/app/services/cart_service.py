@@ -52,7 +52,7 @@ def size_sort_key(size: str) -> tuple[int, float, str]:
 
 
 @asynccontextmanager
-async def _rollback_on_error(db: AsyncSession) -> AsyncIterator[None]:
+async def rollback_on_error(db: AsyncSession) -> AsyncIterator[None]:
     """Roll back at once on failure so the cart row lock is released."""
     try:
         yield
@@ -77,7 +77,7 @@ def _cart_query(user_id: uuid.UUID) -> Select[tuple[Cart]]:
     )
 
 
-async def _active_cart(db: AsyncSession, user_id: uuid.UUID, lock: bool) -> Cart:
+async def active_cart(db: AsyncSession, user_id: uuid.UUID, lock: bool) -> Cart:
     """Return the user's ACTIVE cart, creating it if needed.
 
     With lock=True the cart row is locked (SELECT ... FOR UPDATE) until commit,
@@ -133,7 +133,7 @@ def _check_version(cart: Cart, expected: int | None) -> None:
         )
 
 
-def _check_stock(variant: ProductVariant, wanted: int) -> None:
+def check_stock(variant: ProductVariant, wanted: int) -> None:
     if wanted > variant.stock_qty:
         raise CartError(
             "STOCK_INSUFFICIENT",
@@ -173,7 +173,7 @@ def build_cart_summary(cart: Cart) -> c.CartSummary:
 
 
 async def get_cart_summary(db: AsyncSession, user_id: uuid.UUID) -> c.CartSummary:
-    cart = await _active_cart(db, user_id, lock=False)
+    cart = await active_cart(db, user_id, lock=False)
     summary = build_cart_summary(cart)
     await db.commit()  # persists a newly created empty cart
     return summary
@@ -197,14 +197,14 @@ async def add_item(
     quantity: int,
     expected_version: int | None,
 ) -> c.CartSummary:
-    async with _rollback_on_error(db):
-        cart = await _active_cart(db, user_id, lock=True)
+    async with rollback_on_error(db):
+        cart = await active_cart(db, user_id, lock=True)
         _check_version(cart, expected_version)
         variant = await _get_variant(db, variant_public_id)
 
         existing = next((i for i in cart.items if i.variant_id == variant.id), None)
         new_quantity = (existing.quantity if existing else 0) + quantity
-        _check_stock(variant, new_quantity)
+        check_stock(variant, new_quantity)
 
         if existing is not None:
             existing.quantity = new_quantity
@@ -221,11 +221,11 @@ async def set_item_quantity(
     quantity: int,
     expected_version: int | None,
 ) -> c.CartSummary:
-    async with _rollback_on_error(db):
-        cart = await _active_cart(db, user_id, lock=True)
+    async with rollback_on_error(db):
+        cart = await active_cart(db, user_id, lock=True)
         _check_version(cart, expected_version)
         item = _find_item(cart, variant_public_id)
-        _check_stock(item.variant, quantity)
+        check_stock(item.variant, quantity)
 
         item.quantity = quantity
         cart.version += 1
@@ -238,8 +238,8 @@ async def remove_item(
     variant_public_id: str,
     expected_version: int | None,
 ) -> c.CartSummary:
-    async with _rollback_on_error(db):
-        cart = await _active_cart(db, user_id, lock=True)
+    async with rollback_on_error(db):
+        cart = await active_cart(db, user_id, lock=True)
         _check_version(cart, expected_version)
         item = _find_item(cart, variant_public_id)
 

@@ -9,14 +9,18 @@
 !.env.example
 
 # Dependencies
-node_modules/
-venv/
-.venv/
-__pycache__/
+**/node_modules/
+**/venv/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+apps/unity-client/
 
 # Build and test output
-dist/
-build/
+**/dist/
+**/build/
 coverage/
 *.log
 *.pyc

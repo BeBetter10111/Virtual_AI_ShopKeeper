@@ -113,6 +113,16 @@ class RegisterRequest(ContractModel):
     accessibility_mode: bool = False
 
 
+class UpgradeRequest(ContractModel):
+    email: str
+    password: Annotated[str, Field(min_length=8)]
+
+
+class PasswordChangeRequest(ContractModel):
+    current_password: str
+    new_password: Annotated[str, Field(min_length=8)]
+
+
 class SessionResponse(ContractModel):
     access_token: str
     session_id: str
@@ -220,6 +230,15 @@ class Order(ContractModel):
     status: Literal["CONFIRMED"]
     total_amount: NonNegInt
     items: Annotated[list[CartItem], Field(min_length=1)]
+
+
+class OrderHistoryEntry(ContractModel):
+    order: Order
+    created_at: str  # ISO 8601, with time zone
+
+
+class OrderHistory(ContractModel):
+    orders: list[OrderHistoryEntry]
 
 
 # ---------------------------------------------------------------------------

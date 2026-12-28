@@ -2,6 +2,7 @@ import type {
   ApiErrorCode,
   CartSummary,
   Order,
+  OrderHistory,
   ProductDetail,
   SessionRequest,
   SessionResponse,
@@ -222,6 +223,10 @@ export class ApiClient {
       clearTimeout(timer);
     }
 
+    if (spec.auth !== false && useStore.getState().session.accessToken !== token) {
+      throw new ApiClientError(401, "UNAUTHORIZED", "The store session changed.");
+    }
+
     let json: unknown = null;
     try {
       json = text ? (JSON.parse(text) as unknown) : null;
@@ -259,7 +264,8 @@ export class ApiClient {
       auth: false,
       parse: parseSession,
     });
-    useStore.getState().setSession(session, request.mode === "guest");
+    useStore.getState().setSession(session, request.mode === "guest",
+      request.mode === "login" ? request.email : undefined);
     return session;
   }
 
@@ -272,7 +278,32 @@ export class ApiClient {
       auth: false,
       parse: parseSession,
     });
-    useStore.getState().setSession(session, false);
+    useStore.getState().setSession(session, false, email);
+    return session;
+  }
+
+  /** Turns the current guest into an account. The cart and orders stay. */
+  async upgradeGuest(email: string, password: string): Promise<SessionResponse> {
+    const session = await this.request({
+      method: "POST",
+      path: "/auth/upgrade",
+      body: { email, password },
+      parse: parseSession,
+    });
+    useStore.getState().setSession(session, false, email);
+    return session;
+  }
+
+  /** The server stops accepting every older token, so the new one replaces it here. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<SessionResponse> {
+    const session = await this.request({
+      method: "POST",
+      path: "/auth/password",
+      body: { current_password: currentPassword, new_password: newPassword },
+      parse: parseSession,
+    });
+    const { email } = useStore.getState().session;
+    useStore.getState().setSession(session, false, email ?? undefined);
     return session;
   }
 
@@ -410,6 +441,15 @@ export class ApiClient {
       store.clearCart();
     }
     return order;
+  }
+
+  /** The shopper's latest orders, newest first. */
+  getOrders(): Promise<OrderHistory> {
+    return this.request({
+      method: "GET",
+      path: "/orders",
+      parse: parseWithKeys<OrderHistory>("order history", ["orders"]),
+    });
   }
 
   getOrder(orderId: string): Promise<Order> {

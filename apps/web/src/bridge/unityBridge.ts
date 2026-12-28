@@ -445,6 +445,7 @@ export class UnityBridge {
           aisle: event.payload.current_aisle,
           gazeProductId: event.payload.gaze_target_product_id,
         });
+        store.setPlayerPosition(event.payload.position);
         break;
       case "ON_PRODUCT_INSPECT_CLICKED":
         store.openInspector(event.payload.product_id);

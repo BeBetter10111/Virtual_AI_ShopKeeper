@@ -753,10 +753,8 @@ async def test_azure_tts_cancel_stops_speaking_within_100_ms() -> None:
     service = SpeechService(azure_provider(sdk))
     task = asyncio.create_task(collect(service.speak("Hello there")))
 
-    deadline = time.perf_counter() + 2
-    while not record.in_get.is_set() and time.perf_counter() < deadline:
-        await asyncio.sleep(0.01)
-    assert record.in_get.is_set()  # the blocking SDK call is now in flight
+    # The blocking SDK call must be in flight before cancelling.
+    assert await asyncio.to_thread(record.in_get.wait, 2)
 
     started = time.perf_counter()
     task.cancel()

@@ -14,6 +14,7 @@ import {
   parseEvent,
   validateCommand,
 } from "./bridge/unityBridge";
+import { formatPrice, getText } from "./i18n";
 import {
   ApiClient,
   ApiClientError,
@@ -25,8 +26,13 @@ import {
   selectCartItemCount,
   selectIsAuthenticated,
   selectNeedsFallback,
+  selectUnreadCount,
   useStore,
 } from "./store/useStore";
+import { cartChanges } from "./utils/cartChanges";
+import { matchesQuery, sortProducts } from "./utils/catalog";
+import { defaultPreferences, parsePreferences, serializePreferences } from "./utils/preferences";
+import { productColor, productKind } from "./utils/productLook";
 
 // --- Fixtures ----------------------------------------------------------------------
 
@@ -201,9 +207,9 @@ describe("store", () => {
     const state = useStore.getState();
     state.openInspector("prod_002");
     state.openCheckout();
-    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_002", checkoutOpen: true });
+    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_002", checkoutOpen: true, panel: null });
     useStore.getState().closeInspector();
-    expect(useStore.getState().ui).toEqual({ inspectorProductId: null, checkoutOpen: true });
+    expect(useStore.getState().ui).toEqual({ inspectorProductId: null, checkoutOpen: true, panel: null });
     useStore.getState().closeCheckout();
     expect(useStore.getState().ui.checkoutOpen).toBe(false);
   });
@@ -555,7 +561,7 @@ describe("unity bridge: events", () => {
     const { bridge } = makeBridge();
     bridge.handleEvent("ON_PRODUCT_INSPECT_CLICKED", '{"product_id":"prod_003"}');
     bridge.handleEvent("ON_CHECKOUT_COUNTER_ENTERED", "{}");
-    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_003", checkoutOpen: true });
+    expect(useStore.getState().ui).toEqual({ inspectorProductId: "prod_003", checkoutOpen: true, panel: null });
   });
 
   it("switches to low performance mode once and tells the shopper once", () => {
@@ -1024,5 +1030,176 @@ describe("api client: visual search upload", () => {
     fake.reply(429, apiError("RATE_LIMITED", "Too many image searches."));
     const failure: unknown = await client.visualSearch(png()).catch((e: unknown) => e);
     expect(failure).toMatchObject({ code: "RATE_LIMITED", status: 429 });
+  });
+});
+
+describe("interface text", () => {
+  it("follows the selected language", () => {
+    useStore.getState().setLanguage("en");
+    expect(getText().addToCart).toBe("Add to cart");
+    useStore.getState().setLanguage("vi");
+    expect(getText().addToCart).toBe("Thêm vào giỏ");
+  });
+
+  it("offers the same number of suggested questions in both languages", () => {
+    expect(getText("vi").suggestions).toHaveLength(getText("en").suggestions.length);
+  });
+
+  it("formats dong amounts without decimals", () => {
+    expect(formatPrice(620000, "vi")).toMatch(/^620\.000\s₫$/);
+    expect(formatPrice(620000, "en")).toBe("₫620,000");
+  });
+});
+
+describe("product illustrations", () => {
+  it("reads the kind from the shelf", () => {
+    expect(productKind("WP_AISLE_01_SHIRTS")).toBe("shirt");
+    expect(productKind("WP_AISLE_02_JACKETS")).toBe("jacket");
+    expect(productKind("WP_AISLE_03_PANTS")).toBe("pants");
+    expect(productKind("WP_AISLE_04_SHOES")).toBe("shoes");
+    expect(productKind("WP_CHECKOUT")).toBeNull();
+  });
+
+  it("reads the color from the name, with a neutral default", () => {
+    expect(productColor("Brick Red Cotton Shirt")).toBe("#a83232");
+    expect(productColor("Red Flannel Shirt")).toBe("#b22222");
+    expect(productColor("Denim Jacket")).not.toBe(productColor("Blue Oxford Shirt"));
+    expect(productColor("Mystery Hat")).toBe("#7f6f5e");
+  });
+});
+
+// =====================================================================================
+// Settings, notices, favorites and catalog search
+// =====================================================================================
+
+describe("preferences", () => {
+  it("survives a round trip", () => {
+    const saved = { ...defaultPreferences(), theme: "dark" as const, language: "en" as const, favorites: ["prod_001"] };
+    expect(parsePreferences(serializePreferences(saved))).toEqual(saved);
+  });
+
+  it("falls back to the defaults for missing or damaged data", () => {
+    for (const raw of [null, "", "{", "[]", "7", '{"theme":"pink","language":3,"favorites":"x","popups":[]}']) {
+      expect(parsePreferences(raw)).toEqual(defaultPreferences());
+    }
+    expect(parsePreferences('{"favorites":["a",1,"a",null]}').favorites).toEqual(["a"]);
+  });
+
+  it("never writes the session, cart or orders", () => {
+    const state = useStore.getState();
+    state.setSession(session, false, "Shopper@Example.com");
+    state.setCart(makeCart(1));
+    state.notify("private");
+    const written = serializePreferences(useStore.getState());
+    expect(Object.keys(JSON.parse(written) as object).sort()).toEqual(Object.keys(defaultPreferences()).sort());
+    expect(written).not.toContain("tok-123");
+    expect(written.toLowerCase()).not.toContain("shopper@example.com");
+  });
+
+  it("keeps settings and favorites when the shopper leaves the store", () => {
+    const state = useStore.getState();
+    state.setTheme("dark");
+    state.setPopup("cart", false);
+    state.toggleFavorite("prod_001");
+    state.notify("gone after leaving");
+    state.openPanel("account");
+    state.clearSession();
+    const after = useStore.getState();
+    expect([after.theme, after.popups.cart, after.favorites]).toEqual(["dark", false, ["prod_001"]]);
+    expect(after.notices).toEqual([]);
+    expect(after.ui.panel).toBeNull();
+    after.toggleFavorite("prod_001");
+    expect(useStore.getState().favorites).toEqual([]);
+  });
+});
+
+describe("notices", () => {
+  it("records every message but skips the pop-up of a group that is off", () => {
+    const state = useStore.getState();
+    state.setPopup("cart", false);
+    state.notify("quiet", "info", "cart");
+    state.notify("order", "success", "orders");
+    state.notify("problem", "error");
+    expect(useStore.getState().toasts.map((toast) => toast.message)).toEqual(["order", "problem"]);
+    expect(selectUnreadCount(useStore.getState())).toBe(3);
+    state.markNoticesRead();
+    expect(selectUnreadCount(useStore.getState())).toBe(0);
+    state.clearNotices();
+    expect(useStore.getState().notices).toEqual([]);
+  });
+
+  it("keeps the latest fifty", () => {
+    for (let n = 0; n < 60; n++) useStore.getState().notify(`m${n}`);
+    expect(useStore.getState().notices).toHaveLength(50);
+    expect(useStore.getState().notices[0]?.message).toBe("m10");
+  });
+});
+
+describe("cart changes", () => {
+  const item = (id: string, quantity: number) => ({
+    product_id: "prod_001", variant_id: id, name: "Shirt", size: "M", quantity, unit_price: 1,
+  });
+  const cart = (id: string, ...items: ReturnType<typeof item>[]) => ({
+    cart_id: id, version: 1, items, item_count: items.length, total_amount: 0,
+  });
+
+  it("reports added, reduced and removed items", () => {
+    const before = cart("c", item("var_a", 1), item("var_b", 3), item("var_c", 1), item("var_d", 1));
+    const after = cart("c", item("var_a", 2), item("var_b", 1), item("var_d", 1), item("var_e", 1));
+    expect(cartChanges(before, after).map((change) => [change.kind, change.item.variant_id])).toEqual([
+      ["added", "var_a"], ["reduced", "var_b"], ["added", "var_e"], ["removed", "var_c"],
+    ]);
+  });
+
+  it("ignores the first load and the new cart after checkout", () => {
+    expect(cartChanges(null, cart("c", item("var_a", 1)))).toEqual([]);
+    expect(cartChanges(cart("c", item("var_a", 1)), cart("d"))).toEqual([]);
+  });
+});
+
+describe("catalog search", () => {
+  it("ignores case, accents and word order", () => {
+    expect(matchesQuery("Blue Oxford Shirt Áo sơ mi", "ao SO")).toBe(true);
+    expect(matchesQuery("Blue Oxford Shirt", "shirt blue")).toBe(true);
+    expect(matchesQuery("Blue Oxford Shirt", "jacket")).toBe(false);
+    expect(matchesQuery("anything", "  ")).toBe(true);
+    expect(matchesQuery("Đen", "den")).toBe(true);
+  });
+
+  it("sorts without changing the original list", () => {
+    const list = [{ name: "B", base_price: 2 }, { name: "C", base_price: 1 }, { name: "A", base_price: 3 }];
+    const names = (order: Parameters<typeof sortProducts>[1]) => sortProducts(list, order).map((p) => p.name).join("");
+    expect([names("default"), names("price-asc"), names("price-desc"), names("name")]).toEqual(["BCA", "CBA", "ABC", "ABC"]);
+  });
+});
+
+describe("account requests", () => {
+  it("replaces the token after an upgrade and a password change", async () => {
+    useStore.getState().setSession(session, true);
+    const calls: [string, unknown, string | null][] = [];
+    let token = 0;
+    const client = new ApiClient({
+      baseUrl: "/api/v1",
+      fetchImpl: (url, init) => {
+        calls.push([String(url), JSON.parse(String(init?.body)), new Headers(init?.headers).get("Authorization")]);
+        return Promise.resolve(new Response(JSON.stringify({ ...session, access_token: `new-${++token}` })));
+      },
+    });
+    await client.upgradeGuest("Me@Example.com", "longenough");
+    expect(useStore.getState().session).toMatchObject({ accessToken: "new-1", isGuest: false, email: "me@example.com" });
+    await client.changePassword("longenough", "even-longer");
+    expect(useStore.getState().session).toMatchObject({ accessToken: "new-2", isGuest: false, email: "me@example.com" });
+    expect(calls).toEqual([
+      ["/api/v1/auth/upgrade", { email: "Me@Example.com", password: "longenough" }, "Bearer tok-123"],
+      ["/api/v1/auth/password", { current_password: "longenough", new_password: "even-longer" }, "Bearer new-1"],
+    ]);
+  });
+
+  it("stays signed in when the current password is wrong", async () => {
+    useStore.getState().setSession(session, false, "me@example.com");
+    const body = { error: { code: "VALIDATION_ERROR", message: "x", details: { field: "current_password" } } };
+    const client = new ApiClient({ fetchImpl: () => Promise.resolve(new Response(JSON.stringify(body), { status: 422 })) });
+    await expect(client.changePassword("bad", "even-longer")).rejects.toMatchObject({ details: { field: "current_password" } });
+    expect(useStore.getState().session.accessToken).toBe("tok-123");
   });
 });

@@ -52,6 +52,7 @@ CHECKOUT_WAYPOINT_ID = "WP_CHECKOUT"
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # fallback image upload limit
 MAX_QUERY_TEXT_CHARS = 200
 VISUAL_SEARCH_PER_MINUTE = 10  # per user; each upload costs a model pass
+PASSWORD_CHANGES_PER_MINUTE = 5  # per user; slows down guessing the old password
 
 SERVICE_ERRORS = (AuthError, RegistrationError, CartError)
 
@@ -144,6 +145,21 @@ def parse_if_match(value: str | None) -> int | None:
 IfMatch = Annotated[str | None, Header(alias="If-Match")]
 
 
+async def _enforce_rate_limit(
+    redis_client: Redis, key: str, per_minute: int, message: str
+) -> None:
+    """Allow `per_minute` calls per key per minute (fails open)."""
+    try:
+        # The key is created with its expiry in one step, so it can never get stuck.
+        await cast("Awaitable[Any]", redis_client.set(key, 0, ex=60, nx=True))
+        count = int(await cast("Awaitable[int]", redis_client.incr(key)))
+    except Exception:
+        logger.warning("Rate limiter unavailable; allowing the request", exc_info=True)
+        return
+    if count > per_minute:
+        raise CartError("RATE_LIMITED", 429, message)
+
+
 # --- Auth ---------------------------------------------------------------------
 
 
@@ -165,6 +181,34 @@ async def register(
     body: c.RegisterRequest, db: DbSession, settings: AppSettings
 ) -> c.SessionResponse:
     return await auth_service.register_user(db, body, settings)
+
+
+@router.post("/auth/upgrade")
+async def upgrade_guest(
+    body: c.UpgradeRequest, user: CurrentUser, db: DbSession, settings: AppSettings
+) -> c.SessionResponse:
+    return await auth_service.upgrade_guest(
+        db, user.user_id, user.session_id, body, settings
+    )
+
+
+@router.post("/auth/password")
+async def change_password(
+    body: c.PasswordChangeRequest,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: Annotated[Redis, Depends(get_redis)],
+) -> c.SessionResponse:
+    await _enforce_rate_limit(
+        redis_client,
+        f"ratelimit:password:{user.user_id}",
+        PASSWORD_CHANGES_PER_MINUTE,
+        "Too many password attempts. Try again in a minute.",
+    )
+    return await auth_service.change_password(
+        db, user.user_id, user.session_id, body, settings
+    )
 
 
 # --- Store --------------------------------------------------------------------
@@ -249,22 +293,6 @@ async def get_product(
 # --- Visual search by image upload (fallback when the camera is unavailable) ----
 
 
-async def _enforce_upload_rate_limit(redis_client: Redis, user_id: uuid.UUID) -> None:
-    """Allow VISUAL_SEARCH_PER_MINUTE uploads per user per minute (fails open)."""
-    key = f"ratelimit:visual_search:{user_id}"
-    try:
-        # The key is created with its expiry in one step, so it can never get stuck.
-        await cast("Awaitable[Any]", redis_client.set(key, 0, ex=60, nx=True))
-        count = int(await cast("Awaitable[int]", redis_client.incr(key)))
-    except Exception:
-        logger.warning("Rate limiter unavailable; allowing the request", exc_info=True)
-        return
-    if count > VISUAL_SEARCH_PER_MINUTE:
-        raise CartError(
-            "RATE_LIMITED", 429, "Too many image searches. Try again in a minute."
-        )
-
-
 def _is_supported_image(data: bytes) -> bool:
     """JPEG, PNG or WebP, judged by the file signature (not the declared type)."""
     return (
@@ -342,7 +370,12 @@ async def visual_search_upload(
     image: Annotated[UploadFile, File()],
     query_text: Annotated[str | None, Form()] = None,
 ) -> c.VisualSearchResponse:
-    await _enforce_upload_rate_limit(redis_client, user.user_id)
+    await _enforce_rate_limit(
+        redis_client,
+        f"ratelimit:visual_search:{user.user_id}",
+        VISUAL_SEARCH_PER_MINUTE,
+        "Too many image searches. Try again in a minute.",
+    )
     # Read one byte more than the limit, so an oversized file is detected cheaply.
     data = await image.read(MAX_UPLOAD_BYTES + 1)
     return await run_visual_search(db, vision, data, query_text)
@@ -401,6 +434,11 @@ async def checkout(
     body: c.CheckoutRequest, user: CurrentUser, db: DbSession
 ) -> c.Order:
     return await order_service.checkout(db, user.user_id, body)
+
+
+@router.get("/orders")
+async def list_orders(user: CurrentUser, db: DbSession) -> c.OrderHistory:
+    return await order_service.list_orders(db, user.user_id)
 
 
 @router.get("/orders/{order_id}")

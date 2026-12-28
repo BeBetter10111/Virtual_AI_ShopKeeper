@@ -440,7 +440,8 @@ class ClipEncoder:
         return EncodedImage(
             embedding=[float(v) for v in features[0].tolist()],
             label_probs={
-                spec.label: float(p) for spec, p in zip(self._labels, probs.tolist())
+                spec.label: float(p)
+                for spec, p in zip(self._labels, probs.tolist(), strict=True)
             },
         )
 
@@ -474,7 +475,8 @@ class VisionService:
         lab = dominant_lab(bgr)
         color_done = time.perf_counter()
 
-        encoded = self._encoder.encode(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+        rgb: Image8 = np.asarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), dtype=np.uint8)
+        encoded = self._encoder.encode(rgb)
         encoded_done = time.perf_counter()
         if len(encoded.embedding) != EMBEDDING_DIM:
             raise RuntimeError(

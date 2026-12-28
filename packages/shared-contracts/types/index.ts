@@ -82,6 +82,17 @@ export interface RegisterRequest {
   accessibility_mode?: boolean;
 }
 
+/** Turns the current guest into an account; the cart and orders stay. */
+export interface UpgradeRequest {
+  email: string;
+  password: string;
+}
+
+export interface PasswordChangeRequest {
+  current_password: string;
+  new_password: string;
+}
+
 export interface SessionResponse {
   access_token: string;
   session_id: string;
@@ -193,6 +204,17 @@ export interface Order {
   status: "CONFIRMED";
   total_amount: number;
   items: CartItem[];
+}
+
+export interface OrderHistoryEntry {
+  order: Order;
+  /** ISO 8601, with time zone. */
+  created_at: string;
+}
+
+/** Newest first. */
+export interface OrderHistory {
+  orders: OrderHistoryEntry[];
 }
 
 // ---------------------------------------------------------------------------
