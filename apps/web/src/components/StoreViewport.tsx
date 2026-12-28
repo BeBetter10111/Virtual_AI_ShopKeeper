@@ -11,6 +11,7 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
   const { t, price } = useText();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [retry, setRetry] = useState(0);
+  const [filter, setFilter] = useState<string | null>(null);
   const { progress, status } = useStore((state) => state.unity);
   const openInspector = useStore((state) => state.openInspector);
   useUnityHost(canvas, layout, retry);
@@ -19,6 +20,11 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
   // because useUnityHost needs it to start loading.
   const stage = status === "ready" || (status === "loading" && progress > 0);
   const shelves = layout.shelves.filter((shelf) => shelf.products.length);
+  const visible = shelves.filter((shelf) => !filter || shelf.waypoint_id === filter);
+  const label = (shelf: StoreLayout["shelves"][number]) => {
+    const kind = productKind(shelf.waypoint_id);
+    return kind ? t.kinds[kind] : t.aisle(shelf.aisle_code);
+  };
 
   return (
     <section className="storefront" aria-label={t.store3d}>
@@ -33,11 +39,16 @@ export function StoreViewport({ layout }: { layout: StoreLayout }) {
       </div>
       <div className="catalog-heading">
         <h2>{t.products}</h2>
+        <div className="chips" role="group" aria-label={t.filter}>
+          <button className="chip" aria-pressed={!filter} onClick={() => setFilter(null)}>{t.all}</button>
+          {shelves.map((shelf) => <button key={shelf.waypoint_id} className="chip"
+            aria-pressed={filter === shelf.waypoint_id} onClick={() => setFilter(shelf.waypoint_id)}>{label(shelf)}</button>)}
+        </div>
       </div>
-      {status === "ready" && <div className="chips aisles">{shelves.map((shelf) =>
+      {status === "ready" && <div className="chips aisles">{visible.map((shelf) =>
         <button key={shelf.waypoint_id} onClick={() => unityBridge.navigateToWaypoint(shelf.waypoint_id)}>
           {t.goToAisle(shelf.aisle_code)}</button>)}</div>}
-      <ul className="catalog">{shelves.flatMap((shelf) => shelf.products.map((product) =>
+      <ul className="catalog">{visible.flatMap((shelf) => shelf.products.map((product) =>
         <li key={product.product_id}>
           <button className="product-card" onClick={() => openInspector(product.product_id)}>
             <ProductArt name={product.name} kind={productKind(shelf.waypoint_id)} />
