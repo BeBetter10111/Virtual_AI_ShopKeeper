@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useText } from "../i18n";
 import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
+import { LanguageSelect } from "./LanguageSelect";
 
 export function OnboardingGate() {
   const { t } = useText();
@@ -37,6 +38,7 @@ export function OnboardingGate() {
         <p>{t.tagline}</p>
       </div>
       <div className="entrance-form">
+        <LanguageSelect />
         <div>
           <button className="primary wide" disabled={busy} onClick={() => void enter("guest")}>{t.enterGuest}</button>
           <p className="hint">{t.guestHint}</p>
