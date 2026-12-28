@@ -113,6 +113,11 @@ class RegisterRequest(ContractModel):
     accessibility_mode: bool = False
 
 
+class UpgradeRequest(ContractModel):
+    email: str
+    password: Annotated[str, Field(min_length=8)]
+
+
 class SessionResponse(ContractModel):
     access_token: str
     session_id: str
