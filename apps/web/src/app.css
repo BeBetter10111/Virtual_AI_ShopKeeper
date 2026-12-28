@@ -237,6 +237,21 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .connection.connecting::before, .connection.reconnecting::before { border-color: #b57a00; background: #b57a00; }
 .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .only-narrow { display: none; }
+.menu { position: relative; }
+.menu > summary { padding: 0 .6rem; }
+.menu-body {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: 80vw;
+  margin-top: .35rem;
+  padding: .7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 .6rem 1.6rem #10252026;
+}
 /* Page */
 .store-grid {
   display: grid;
