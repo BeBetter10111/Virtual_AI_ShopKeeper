@@ -28,6 +28,7 @@ import {
   selectNeedsFallback,
   useStore,
 } from "./store/useStore";
+import { matchesQuery } from "./utils/catalog";
 import { productColor, productKind } from "./utils/productLook";
 
 // --- Fixtures ----------------------------------------------------------------------
@@ -1061,5 +1062,19 @@ describe("product illustrations", () => {
     expect(productColor("Red Flannel Shirt")).toBe("#b22222");
     expect(productColor("Denim Jacket")).not.toBe(productColor("Blue Oxford Shirt"));
     expect(productColor("Mystery Hat")).toBe("#7f6f5e");
+  });
+});
+
+// =====================================================================================
+// Settings, notices, favorites and catalog search
+// =====================================================================================
+
+describe("catalog search", () => {
+  it("ignores case, accents and word order", () => {
+    expect(matchesQuery("Blue Oxford Shirt Áo sơ mi", "ao SO")).toBe(true);
+    expect(matchesQuery("Blue Oxford Shirt", "shirt blue")).toBe(true);
+    expect(matchesQuery("Blue Oxford Shirt", "jacket")).toBe(false);
+    expect(matchesQuery("anything", "  ")).toBe(true);
+    expect(matchesQuery("Đen", "den")).toBe(true);
   });
 });
