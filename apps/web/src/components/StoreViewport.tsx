@@ -53,7 +53,7 @@ export function StoreViewport({ layout, query, clearQuery }: Props) {
         </div>}
       </div>
       <div className="catalog-heading" id="catalog" tabIndex={-1}>
-        <h2>{t.products}</h2>
+        <h2>{t.products} <span className="hint" role="status">{t.resultCount(products.length)}</span></h2>
         <div className="chips" role="group" aria-label={t.filter}>
           <button className="chip" aria-pressed={!filter} onClick={() => setFilter(null)}>{t.all}</button>
           {shelves.map((shelf) => <button key={shelf.waypoint_id} className="chip"
