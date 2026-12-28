@@ -35,6 +35,8 @@ export interface SessionState {
   /** Epoch milliseconds. */
   expiresAt: number | null;
   isGuest: boolean;
+  /** Null for a guest. */
+  email: string | null;
 }
 
 export interface SubtitleLine {
@@ -109,7 +111,7 @@ export interface StoreState extends Preferences {
   ui: UiState;
   lastOrder: Order | null;
 
-  setSession: (session: SessionResponse, isGuest: boolean) => void;
+  setSession: (session: SessionResponse, isGuest: boolean, email?: string) => void;
   clearSession: () => void;
   /** Ignores a cart that is older than the one already held (same cart, lower version). */
   setCart: (cart: CartSummary) => void;
@@ -169,6 +171,7 @@ const anonymousSession: SessionState = {
   userId: null,
   expiresAt: null,
   isGuest: false,
+  email: null,
 };
 
 function initialData(): StateData {
@@ -198,7 +201,7 @@ let nextId = 1;
 export const useStore = create<StoreState>()((set, get) => ({
   ...initialData(),
 
-  setSession: (session, isGuest) =>
+  setSession: (session, isGuest, email) =>
     set({
       session: {
         status: "authenticated",
@@ -207,6 +210,7 @@ export const useStore = create<StoreState>()((set, get) => ({
         userId: session.user_id,
         expiresAt: Date.now() + session.expires_in * 1000,
         isGuest,
+        email: email?.trim().toLowerCase() ?? null,
       },
     }),
 
