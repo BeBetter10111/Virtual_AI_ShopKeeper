@@ -10,6 +10,7 @@ import { useAppearance } from "./hooks/useAppearance";
 import { useCartSync } from "./hooks/useCartSync";
 import { useText } from "./i18n";
 import { useMultimodalSession } from "./hooks/useMultimodalSession";
+import { useNoticeSources } from "./hooks/useNoticeSources";
 import { useWebcamVision } from "./hooks/useWebcamVision";
 import { api } from "./services/apiClient";
 import { selectCartItemCount, useStore } from "./store/useStore";
@@ -39,6 +40,7 @@ function Store({ sessionId }: { sessionId: string }) {
   const [layoutError, setLayoutError] = useState(false);
   const [retry, setRetry] = useState(0);
   const session = useMultimodalSession();
+  useNoticeSources();
   useCartSync();
   useWebcamVision(camera, video, session.sendRoi, cameraAttempt);
 

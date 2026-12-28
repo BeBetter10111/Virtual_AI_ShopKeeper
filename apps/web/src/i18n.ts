@@ -166,7 +166,6 @@ const en = {
   allSoldOut: "Every size is sold out.",
   addToCart: "Add to cart",
   adding: "Adding…",
-  added: "Added to your cart.",
   close: "Close",
   // Cart
   yourCart: "Your cart",
@@ -342,7 +341,6 @@ const vi: Text = {
   allSoldOut: "Tất cả kích cỡ đã hết hàng.",
   addToCart: "Thêm vào giỏ",
   adding: "Đang thêm…",
-  added: "Đã thêm vào giỏ hàng.",
   close: "Đóng",
   yourCart: "Giỏ hàng của bạn",
   cartEmpty: "Giỏ hàng đang trống",

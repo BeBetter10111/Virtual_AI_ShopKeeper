@@ -108,7 +108,6 @@ export function ProductInspector3D({ productId }: { productId: string }) {
     setError("");
     try {
       await api.addToCart(variant);
-      useStore.getState().notify(t.added, "success");
       close();
     } catch (failure) {
       setError(describeError(failure));
