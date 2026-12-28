@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, ApiClientError } from "../services/apiClient";
+import { useText } from "../i18n";
+import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
 
-const currency = new Intl.NumberFormat("en", { style: "currency", currency: "VND" });
-
 export function CheckoutDialog() {
+  const { t, price } = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   const cart = useStore((state) => state.cart);
   const close = useStore((state) => state.closeCheckout);
@@ -27,7 +27,7 @@ export function CheckoutDialog() {
       phone: String(form.get("phone") ?? "").trim(),
     };
     if (Object.values(shipping).some((value) => !value)) {
-      setError("Enter a name, delivery address, and phone number.");
+      setError(t.shippingMissing);
       return;
     }
     setBusy(true);
@@ -36,7 +36,7 @@ export function CheckoutDialog() {
       await api.checkout(shipping);
       close();
     } catch (failure) {
-      setError(failure instanceof ApiClientError ? failure.message : "Could not place the order.");
+      setError(describeError(failure));
     } finally {
       setBusy(false);
     }
@@ -47,16 +47,16 @@ export function CheckoutDialog() {
     if (!busy) close();
   }}>
     <div className="modal-heading">
-      <h2 id="checkout-title">Checkout</h2><button disabled={busy} onClick={close}>Close</button>
+      <h2 id="checkout-title">{t.checkout}</h2><button disabled={busy} onClick={close}>{t.close}</button>
     </div>
-    {!cart?.items.length ? <p>Your cart is empty.</p> : <form onSubmit={(event) => void submit(event)}>
-      <p>{cart.item_count} items · <strong>{currency.format(cart.total_amount)}</strong></p>
-      <p>Payment is simulated.</p>
-      <label>Full name <input name="name" autoComplete="name" required /></label>
-      <label>Delivery address <textarea name="address" autoComplete="street-address" required /></label>
-      <label>Phone number <input name="phone" type="tel" autoComplete="tel" required /></label>
-      {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{busy ? "Placing order…" : "Place order"}</button>
+    {!cart?.items.length ? <p>{t.cartEmpty}</p> : <form onSubmit={(event) => void submit(event)}>
+      <p className="total"><span>{t.total}</span><strong>{price(cart.total_amount)}</strong></p>
+      <p className="hint">{t.simulated}</p>
+      <label>{t.fullName} <input name="name" autoComplete="name" required /></label>
+      <label>{t.address} <textarea name="address" autoComplete="street-address" required /></label>
+      <label>{t.phone} <input name="phone" type="tel" autoComplete="tel" required /></label>
+      {error && <p className="alert" role="alert">{error}</p>}
+      <button className="primary wide" disabled={busy}>{busy ? t.placingOrder : t.placeOrder}</button>
     </form>}
   </dialog>;
 }
