@@ -17,10 +17,18 @@ const vi: Text = {
 
 const TEXT: Record<Language, Text> = { en, vi };
 
+const PRICE: Record<Language, Intl.NumberFormat> = {
+  en: new Intl.NumberFormat("en", { style: "currency", currency: "VND" }),
+  vi: new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }),
+};
+
 export const getText = (language: Language = useStore.getState().language): Text => TEXT[language];
 
-/** Labels for the language the shopper selected. */
+export const formatPrice = (amount: number, language: Language): string =>
+  PRICE[language].format(amount);
+
+/** Labels and price format for the language the shopper selected. */
 export function useText() {
   const language = useStore((state) => state.language);
-  return { t: TEXT[language], language };
+  return { t: TEXT[language], price: (amount: number) => formatPrice(amount, language), language };
 }
