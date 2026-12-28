@@ -260,6 +260,26 @@ async def upgrade_guest(
     return response
 
 
+async def change_password(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    session_id: str,
+    request: c.PasswordChangeRequest,
+    settings: Settings,
+) -> c.SessionResponse:
+    """Replace the password. Every token issued before stops working."""
+    user = await _lock_user(db, user_id)
+    if user.password_hash is None:
+        raise RegistrationError("A guest has no password.", "session")
+    # 422, not 401: the caller is signed in, only the typed password is wrong.
+    if not await verify_password(request.current_password, user.password_hash):
+        raise RegistrationError("Current password is wrong.", "current_password")
+    user.password_hash = await hash_password(request.new_password)
+    response = _session_response(user, session_id, settings)
+    await db.commit()
+    return response
+
+
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
     user = await db.get(User, claims.user_id)
     if user is None or claims.password_tag != _password_tag(user.password_hash):
