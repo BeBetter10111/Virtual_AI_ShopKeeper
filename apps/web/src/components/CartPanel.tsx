@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { api, ApiClientError } from "../services/apiClient";
+import { useText } from "../i18n";
+import { api, describeError } from "../services/apiClient";
 import { useStore } from "../store/useStore";
 
-const currency = new Intl.NumberFormat("en", { style: "currency", currency: "VND" });
-
 export function CartPanel() {
+  const { t, price } = useText();
   const cart = useStore((state) => state.cart);
   const openCheckout = useStore((state) => state.openCheckout);
   const order = useStore((state) => state.lastOrder);
@@ -16,30 +16,36 @@ export function CartPanel() {
       if (quantity) await api.setCartItemQuantity(variantId, quantity);
       else await api.removeFromCart(variantId);
     } catch (error) {
-      useStore.getState().notify(error instanceof ApiClientError ? error.message : "Could not update the cart.", "warning");
+      useStore.getState().notify(describeError(error), "warning");
     } finally {
       setBusy(false);
     }
   }
 
-  return <section className="panel" aria-label="Shopping cart">
-    <h2>Your cart {cart?.item_count ? "(" + cart.item_count + ")" : ""}</h2>
-    {order && <p role="status">Order confirmed. Reference <strong>{order.order_id}</strong></p>}
-    {!cart?.items.length ? <p>Your cart is empty.</p> : <>
+  return <section className="panel" id="cart" tabIndex={-1} aria-label={t.yourCart}>
+    <h2>{t.yourCart}{cart?.item_count ? <span className="count">{cart.item_count}</span> : null}</h2>
+    {order && <p className="notice" role="status"><strong>{t.orderConfirmed}</strong> {t.orderReference}: <code>{order.order_id}</code></p>}
+    {!cart?.items.length ? <div className="empty"><strong>{t.cartEmpty}</strong><p>{t.cartEmptyHint}</p></div> : <>
       <ul className="cart-items">{cart.items.map((item) => <li key={item.variant_id}>
-        <strong>{item.name} · {item.size}</strong>
-        <span>{currency.format(item.unit_price)}</span>
-        <div className="controls">
-          <button disabled={busy || item.quantity <= 1} aria-label={"Decrease quantity of " + item.name}
-            onClick={() => void change(item.variant_id, item.quantity - 1)}>−</button>
-          <span aria-label="Quantity">{item.quantity}</span>
-          <button disabled={busy} aria-label={"Increase quantity of " + item.name}
-            onClick={() => void change(item.variant_id, item.quantity + 1)}>+</button>
-          <button disabled={busy} onClick={() => void change(item.variant_id, 0)}>Remove <span className="sr-only">{item.name}</span></button>
+        <div className="cart-line">
+          <strong>{item.name}</strong>
+          <strong>{price(item.unit_price * item.quantity)}</strong>
+          <span className="hint">{t.size} {item.size}</span>
+          <div className="cart-actions">
+            <div className="stepper">
+              <button disabled={busy || item.quantity <= 1} aria-label={t.decrease(item.name)}
+                onClick={() => void change(item.variant_id, item.quantity - 1)}>−</button>
+              <span><span className="sr-only">{t.quantity}: </span>{item.quantity}</span>
+              <button disabled={busy} aria-label={t.increase(item.name)}
+                onClick={() => void change(item.variant_id, item.quantity + 1)}>+</button>
+            </div>
+            <button className="quiet" disabled={busy} onClick={() => void change(item.variant_id, 0)}>
+              {t.remove} <span className="sr-only">{item.name}</span></button>
+          </div>
         </div>
       </li>)}</ul>
-      <p>Total <strong>{currency.format(cart.total_amount)}</strong></p>
-      <button className="primary" disabled={busy} onClick={openCheckout}>Checkout</button>
+      <p className="total"><span>{t.total}</span><strong>{price(cart.total_amount)}</strong></p>
+      <button className="primary wide" disabled={busy} onClick={openCheckout}>{t.checkout}</button>
     </>}
   </section>;
 }
