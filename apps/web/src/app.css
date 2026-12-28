@@ -13,12 +13,35 @@
   --on-accent: #fff;
   --danger: #8f2a1c;
   --focus: #946000;
+  --toast: #173f35;
+  --toast-problem: #7a2a1e;
+  --rail: 5.75rem;
+  color-scheme: light;
   --radius: .75rem;
   font-family: "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--page);
   font-synthesis: none;
   line-height: 1.5;
+}
+:root[data-theme="dark"] {
+  --ink: #e4ede7;
+  --muted: #a3b6ac;
+  --line: #30433c;
+  --control: #71897f;
+  --page: #0f1714;
+  --surface: #17221e;
+  --field: #111b17;
+  --tint: #20322b;
+  --tile: #b4c0b6;
+  --accent: #74c7a6;
+  --accent-strong: #97dabf;
+  --on-accent: #06231a;
+  --danger: #ffab9c;
+  --focus: #ffc25c;
+  --toast: #28473c;
+  --toast-problem: #7a2a1e;
+  color-scheme: dark;
 }
 .high-contrast {
   --ink: #fff;
@@ -35,6 +58,9 @@
   --on-accent: #000;
   --danger: #ffb3a7;
   --focus: #ffe800;
+  --toast: #000;
+  --toast-problem: #000;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 5.5rem; }
