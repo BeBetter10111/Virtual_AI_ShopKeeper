@@ -6,6 +6,7 @@ import { getText, useText } from "../i18n";
 import { useStore } from "../store/useStore";
 import { matchesQuery, sortProducts, type SortOrder } from "../utils/catalog";
 import { productKind } from "../utils/productLook";
+import { Icon } from "./Icon";
 import { ProductArt } from "./ProductArt";
 
 const SORT_ORDERS: readonly SortOrder[] = ["default", "price-asc", "price-desc", "name"];
@@ -22,6 +23,8 @@ export function StoreViewport({ layout, query, clearQuery }: Props) {
   const [retry, setRetry] = useState(0);
   const [filter, setFilter] = useState<string | null>(null);
   const [order, setOrder] = useState<SortOrder>("default");
+  const favorites = useStore((state) => state.favorites);
+  const toggleFavorite = useStore((state) => state.toggleFavorite);
   const { progress, status } = useStore((state) => state.unity);
   const openInspector = useStore((state) => state.openInspector);
   useUnityHost(canvas, layout, retry);
@@ -80,6 +83,9 @@ export function StoreViewport({ layout, query, clearQuery }: Props) {
             <span className="product-name">{product.name}</span>
             <span className="product-meta"><strong>{price(product.base_price)}</strong><span>{t.aisle(shelf.aisle_code)}</span></span>
           </button>
+          <button className="icon-button favorite" aria-label={t.addFavorite(product.name)}
+            aria-pressed={favorites.includes(product.product_id)} onClick={() => toggleFavorite(product.product_id)}>
+            <Icon name="heart" filled={favorites.includes(product.product_id)} /></button>
         </li>)}</ul>
     </section>
   );
