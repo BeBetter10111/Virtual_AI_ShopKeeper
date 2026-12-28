@@ -71,6 +71,11 @@ const en = {
   otherDevices: "Other devices will need to sign in again.",
   leaveHint: "Your cart and orders are waiting when you sign in again.",
   leaveGuestHint: "A guest cannot come back to this cart or these orders. Create an account to keep them.",
+  // Orders
+  ordersLoading: "Loading your orders…",
+  ordersEmpty: "No orders yet",
+  ordersEmptyHint: "Orders you place appear here.",
+  orderPlaced: (id: string) => `Order placed. Reference: ${id}`,
   // Catalog
   products: "Products",
   all: "All",
@@ -226,6 +231,10 @@ const vi: Text = {
   otherDevices: "Các thiết bị khác sẽ phải đăng nhập lại.",
   leaveHint: "Giỏ hàng và đơn hàng vẫn còn khi bạn đăng nhập lại.",
   leaveGuestHint: "Khách không thể mở lại giỏ và đơn hàng này. Hãy tạo tài khoản nếu muốn giữ.",
+  ordersLoading: "Đang tải đơn hàng…",
+  ordersEmpty: "Chưa có đơn hàng",
+  ordersEmptyHint: "Đơn bạn đặt sẽ hiện ở đây.",
+  orderPlaced: (id) => `Đặt hàng thành công. Mã đơn: ${id}`,
   products: "Sản phẩm",
   all: "Tất cả",
   filter: "Lọc theo loại",
