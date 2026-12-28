@@ -384,3 +384,6 @@ dialog > * + * { margin-top: .8rem; }
   button, select, summary, .stepper button { min-height: 2.75rem; }
   .stepper button { width: 2.75rem; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
