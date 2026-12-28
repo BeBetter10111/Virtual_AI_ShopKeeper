@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useText } from "../i18n";
 import { useStore } from "../store/useStore";
@@ -6,6 +6,7 @@ import { LanguageSelect } from "./LanguageSelect";
 
 export function AccessibilityHUD() {
   const { t } = useText();
+  const menu = useRef<HTMLDetailsElement>(null);
   const { highContrast, accessibilityMode, toasts } = useStore(useShallow((state) => ({
     highContrast: state.highContrast,
     accessibilityMode: state.accessibilityMode,
@@ -16,10 +17,17 @@ export function AccessibilityHUD() {
     const timer = window.setTimeout(() => useStore.getState().dismissToast(toasts[0].id), 6_000);
     return () => window.clearTimeout(timer);
   }, [toasts]);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      if (menu.current && event.target instanceof Node && !menu.current.contains(event.target)) menu.current.open = false;
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
 
   return <>
     <LanguageSelect />
-    <details className="menu">
+    <details className="menu" ref={menu}>
       <summary>{t.accessibility}</summary>
       <div className="menu-body">
         <label className="check"><input type="checkbox" checked={accessibilityMode}
