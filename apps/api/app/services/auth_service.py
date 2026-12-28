@@ -227,6 +227,39 @@ async def login(
     return await _open_session(db, user, settings)
 
 
+async def _lock_user(db: AsyncSession, user_id: uuid.UUID) -> User:
+    """The user row, locked and fresh, so two account changes cannot overlap."""
+    user = await db.get(User, user_id, with_for_update=True, populate_existing=True)
+    if user is None:
+        raise AuthError("Invalid or expired access token.")
+    return user
+
+
+async def upgrade_guest(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    session_id: str,
+    request: c.UpgradeRequest,
+    settings: Settings,
+) -> c.SessionResponse:
+    """Give a guest an email and password; the user id, cart and orders stay."""
+    email = await _available_email(db, request.email)
+    password_hash = await hash_password(request.password)
+    user = await _lock_user(db, user_id)
+    if not user.is_guest:
+        raise RegistrationError("This session already has an account.", "session")
+    user.email = email
+    user.password_hash = password_hash
+    user.is_guest = False
+    response = _session_response(user, session_id, settings)
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise RegistrationError("Email is already registered.", "email") from exc
+    return response
+
+
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
     user = await db.get(User, claims.user_id)
     if user is None or claims.password_tag != _password_tag(user.password_hash):
