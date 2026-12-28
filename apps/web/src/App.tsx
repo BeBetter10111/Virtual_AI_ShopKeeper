@@ -59,6 +59,7 @@ function Store({ sessionId }: { sessionId: string }) {
         </div>
         <div className="header-actions">
           <AccessibilityHUD />
+          <button className="only-narrow" onClick={() => jumpTo("assistant")}>{t.assistant}</button>
           <button onClick={() => jumpTo("cart")}>{t.cart}{cartCount ? <span className="count">{cartCount}</span> : null}</button>
           <button className="quiet" onClick={() => useStore.getState().clearSession()}>{t.leave}</button>
         </div>
