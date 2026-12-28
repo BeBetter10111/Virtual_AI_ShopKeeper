@@ -150,6 +150,7 @@ export function ProductInspector3D({ productId }: { productId: string }) {
           <span>{item.size}{!item.stock_qty && <span className="sr-only"> ({t.outOfStock})</span>}</span>
         </label>)}
       </fieldset>
+      {!product.variants.some((item) => item.stock_qty > 0) && <p className="notice">{t.allSoldOut}</p>}
       {error && <p className="alert" role="alert">{error}</p>}
       <button className="primary wide" disabled={!variant || adding} onClick={() => void add()}>{adding ? t.adding : t.addToCart}</button>
     </>}
