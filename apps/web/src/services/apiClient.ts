@@ -281,6 +281,18 @@ export class ApiClient {
     return session;
   }
 
+  /** Turns the current guest into an account. The cart and orders stay. */
+  async upgradeGuest(email: string, password: string): Promise<SessionResponse> {
+    const session = await this.request({
+      method: "POST",
+      path: "/auth/upgrade",
+      body: { email, password },
+      parse: parseSession,
+    });
+    useStore.getState().setSession(session, false, email);
+    return session;
+  }
+
   // -- Catalogue --
 
   async getStoreLayout(): Promise<StoreLayout> {
