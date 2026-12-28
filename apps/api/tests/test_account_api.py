@@ -131,3 +131,21 @@ async def test_concurrent_upgrades_with_one_email_create_one_account(
         *(post(client, "/auth/upgrade", body, visitor) for visitor in visitors)
     )
     assert sorted(response.status_code for response in responses) == [200, 422]
+
+
+async def test_password_change_invalidates_every_older_token(
+    client: AsyncClient,
+) -> None:
+    here = await register(client)
+    elsewhere = (await login(client, OLD)).json()
+    body = {"current_password": OLD, "new_password": NEW}
+    response = await post(client, "/auth/password", body, here)
+    assert response.status_code == 200, response.text
+    renewed = response.json()
+    assert renewed["session_id"] == here["session_id"]
+
+    assert await cart_status(client, renewed) == 200
+    assert await cart_status(client, here) == 401
+    assert await cart_status(client, elsewhere) == 401
+    assert (await login(client, OLD)).status_code == 401
+    assert (await login(client, NEW)).status_code == 200
