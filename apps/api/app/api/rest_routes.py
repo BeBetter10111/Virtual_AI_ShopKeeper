@@ -436,6 +436,11 @@ async def checkout(
     return await order_service.checkout(db, user.user_id, body)
 
 
+@router.get("/orders")
+async def list_orders(user: CurrentUser, db: DbSession) -> c.OrderHistory:
+    return await order_service.list_orders(db, user.user_id)
+
+
 @router.get("/orders/{order_id}")
 async def get_order(order_id: str, user: CurrentUser, db: DbSession) -> c.Order:
     return await order_service.get_order(db, user.user_id, order_id)
