@@ -112,6 +112,14 @@ const en = {
   checkout: "Checkout",
   orderConfirmed: "Order confirmed",
   orderReference: "Reference",
+  // Checkout
+  simulated: "This is a simulated order. You will not be charged.",
+  fullName: "Full name",
+  address: "Delivery address",
+  phone: "Phone number",
+  shippingMissing: "Enter a name, delivery address, and phone number.",
+  placeOrder: "Place order",
+  placingOrder: "Placing order…",
 };
 
 export type Text = typeof en;
@@ -217,6 +225,13 @@ const vi: Text = {
   checkout: "Thanh toán",
   orderConfirmed: "Đã đặt hàng",
   orderReference: "Mã đơn",
+  simulated: "Đây là đơn mô phỏng, bạn không bị trừ tiền.",
+  fullName: "Họ và tên",
+  address: "Địa chỉ giao hàng",
+  phone: "Số điện thoại",
+  shippingMissing: "Bạn hãy nhập họ tên, địa chỉ giao hàng và số điện thoại.",
+  placeOrder: "Đặt hàng",
+  placingOrder: "Đang đặt hàng…",
 };
 
 const TEXT: Record<Language, Text> = { en, vi };
