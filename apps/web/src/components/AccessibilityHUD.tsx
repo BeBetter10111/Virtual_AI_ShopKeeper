@@ -41,6 +41,6 @@ export function AccessibilityHUD() {
       </div>
     </details>
     <div className="toasts" aria-live="polite">{toasts.map((toast) =>
-      <p key={toast.id}>{toast.message}</p>)}</div>
+      <p key={toast.id} className={"toast-" + toast.level}>{toast.message}</p>)}</div>
   </>;
 }
