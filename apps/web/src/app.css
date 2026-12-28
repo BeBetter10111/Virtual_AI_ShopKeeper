@@ -107,3 +107,19 @@ dialog > label { margin-bottom: .65rem; }
   font-synthesis: none;
   line-height: 1.5;
 }
+.high-contrast {
+  --ink: #fff;
+  --muted: #fff;
+  --line: #fff;
+  --control: #fff;
+  --page: #000;
+  --surface: #000;
+  --field: #000;
+  --tint: #000;
+  --tile: #d9d9d9;
+  --accent: #ffe800;
+  --accent-strong: #fff;
+  --on-accent: #000;
+  --danger: #ffb3a7;
+  --focus: #ffe800;
+}
