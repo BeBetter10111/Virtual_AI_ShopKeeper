@@ -408,5 +408,5 @@ h3 { margin: 0; font-size: 1rem; }
   html { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
