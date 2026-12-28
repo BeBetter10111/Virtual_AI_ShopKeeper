@@ -213,3 +213,23 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .entrance-art .product-art { background: var(--surface); padding: .5rem; }
 .entrance-form .hint { margin-top: .35rem; }
 .entrance-form details form { margin-top: .75rem; }
+
+/* Page */
+.store-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
+  gap: 1.5rem;
+  padding: 1.25rem clamp(1rem, 3vw, 2.5rem) 2.5rem;
+}
+.store-grid aside { display: grid; gap: 1rem; align-content: start; }
+.panel { display: grid; gap: .75rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.panel:focus { outline: none; }
+.panel:focus-visible { outline: 3px solid var(--focus); }
+
+/* 3D store */
+.viewport { position: relative; overflow: hidden; margin-bottom: 1.25rem; border-radius: var(--radius); color: #fff; background: #143731; }
+.viewport canvas { display: block; width: 100%; height: clamp(17rem, 38vw, 34rem); }
+.viewport-message { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .6rem; padding: 1rem; text-align: center; }
+.viewport-notice { border: 1px solid var(--line); color: var(--ink); background: var(--tint); }
+.viewport-notice canvas { position: absolute; height: 1px; visibility: hidden; }
+.viewport-notice .viewport-message { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; min-height: 3.6rem; padding: .5rem .6rem .5rem 1rem; text-align: left; }
