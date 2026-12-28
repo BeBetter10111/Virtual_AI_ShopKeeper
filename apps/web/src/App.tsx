@@ -5,6 +5,7 @@ import { CheckoutDialog } from "./components/CheckoutDialog";
 import { FallbackChatPanel } from "./components/FallbackChatPanel";
 import { OnboardingGate } from "./components/OnboardingGate";
 import { StoreViewport } from "./components/StoreViewport";
+import { useAppearance } from "./hooks/useAppearance";
 import { useCartSync } from "./hooks/useCartSync";
 import { useText } from "./i18n";
 import { useMultimodalSession } from "./hooks/useMultimodalSession";
@@ -31,7 +32,6 @@ function Store({ sessionId }: { sessionId: string }) {
   const layout = useStore((state) => state.layout);
   const { inspectorProductId, checkoutOpen } = useStore((state) => state.ui);
   const permissions = useStore((state) => state.devicePermissions);
-  const highContrast = useStore((state) => state.highContrast);
   const video = useRef<HTMLVideoElement>(null);
   const [camera, setCamera] = useState(false);
   const [cameraAttempt, setCameraAttempt] = useState(0);
@@ -51,7 +51,7 @@ function Store({ sessionId }: { sessionId: string }) {
   const cameraBlocked = blocked(permissions.camera);
   const microphoneBlocked = blocked(permissions.microphone);
   return (
-    <div className={highContrast ? "app high-contrast" : "app"}>
+    <div className="app">
       <header>
         <div className="brand">
           <h1>Virtual AI Shopkeeper</h1>
@@ -120,7 +120,6 @@ function Store({ sessionId }: { sessionId: string }) {
 
 export default function App() {
   const sessionId = useStore((state) => state.session.sessionId);
-  const language = useStore((state) => state.language);
-  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  useAppearance();
   return sessionId ? <Store key={sessionId} sessionId={sessionId} /> : <OnboardingGate />;
 }

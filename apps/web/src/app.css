@@ -43,7 +43,7 @@
   --toast-problem: #7a2a1e;
   color-scheme: dark;
 }
-.high-contrast {
+:root[data-theme="contrast"] {
   --ink: #fff;
   --muted: #fff;
   --line: #fff;
@@ -64,7 +64,7 @@
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 5.5rem; }
-body { margin: 0; min-width: 300px; }
+body { color: var(--ink); background: var(--page); margin: 0; min-width: 300px; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.2; }
 h2 { font-size: 1.15rem; letter-spacing: -.01em; }
@@ -194,7 +194,7 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .toasts { position: fixed; z-index: 5; left: 1rem; bottom: 1rem; display: grid; gap: .5rem; width: min(24rem, calc(100vw - 2rem)); pointer-events: none; }
 .toasts p { padding: .75rem 1rem; border-radius: .5rem; color: #fff; background: #173f35; }
 .toasts .toast-warning, .toasts .toast-error { background: #7a2a1e; }
-.high-contrast .toasts p { border: 2px solid #fff; background: #000; }
+:root[data-theme="contrast"] .toasts p { border: 2px solid #fff; background: #000; }
 
 /* Page */
 .store-grid {
@@ -245,7 +245,7 @@ details[open] > summary::before { transform: rotate(90deg) translateX(.1em); }
 .bubble { justify-self: start; max-width: 88%; padding: .5rem .8rem; border-radius: .9rem .9rem .9rem .2rem; background: var(--tint); }
 .bubble.mine { justify-self: end; border-radius: .9rem .9rem .2rem .9rem; color: var(--on-accent); background: var(--accent); }
 .bubble.pending { color: var(--muted); }
-.high-contrast .bubble:not(.mine), .high-contrast .notice { border: 1px solid #fff; }
+:root[data-theme="contrast"] :is(.bubble:not(.mine), .notice) { border: 1px solid #fff; }
 .panel .chips .chip { font-size: .92rem; padding: .3rem .8rem; text-align: left; }
 .composer { grid-template-columns: 1fr auto; align-items: end; gap: .5rem; }
 .composer textarea { min-height: 2.9rem; padding-block: .65rem; resize: vertical; field-sizing: content; max-height: 9rem; }
