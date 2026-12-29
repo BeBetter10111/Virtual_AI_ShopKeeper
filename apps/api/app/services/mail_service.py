@@ -1,9 +1,14 @@
-"""The account emails."""
+"""Sends the account emails over SMTP."""
 
+import asyncio
+import smtplib
+import ssl
 from email.message import EmailMessage
 
 from app.core.config import Settings
 from app.services.code_service import CODE_TTL_SECONDS, CodePurpose
+
+SMTP_TIMEOUT_SECONDS = 10
 
 # purpose -> (subject, Vietnamese line, English line)
 _TEXTS: dict[CodePurpose, tuple[str, str, str]] = {
@@ -38,3 +43,27 @@ def build_message(
         "If you did not ask for it, ignore this email.\n"
     )
     return message
+
+
+def _send_sync(message: EmailMessage, email: str, settings: Settings) -> None:
+    host, port = settings.smtp_host, settings.smtp_port
+    if settings.smtp_security == "ssl":
+        smtp: smtplib.SMTP = smtplib.SMTP_SSL(
+            host,
+            port,
+            timeout=SMTP_TIMEOUT_SECONDS,
+            context=ssl.create_default_context(),
+        )
+    else:
+        smtp = smtplib.SMTP(host, port, timeout=SMTP_TIMEOUT_SECONDS)
+    with smtp:
+        if settings.smtp_security == "starttls":
+            smtp.starttls(context=ssl.create_default_context())
+        if settings.smtp_username:
+            smtp.login(settings.smtp_username, settings.smtp_password)
+        # An explicit recipient: the header could be read as a list of addresses.
+        smtp.send_message(message, to_addrs=[email])
+
+
+async def send(message: EmailMessage, email: str, settings: Settings) -> None:
+    await asyncio.to_thread(_send_sync, message, email, settings)
