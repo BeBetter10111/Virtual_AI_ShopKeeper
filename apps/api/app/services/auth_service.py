@@ -6,11 +6,13 @@ import re
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 
 import bcrypt
 import jwt
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.models.domain import ChatSession, User
 from app.schemas import contracts as c
+from app.services import code_service
 
 JWT_ALGORITHM = "HS256"
 BCRYPT_ROUNDS = 12
@@ -59,7 +62,7 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-# Passwords 
+# Passwords
 
 
 def _prehash(password: str) -> bytes:
@@ -92,7 +95,7 @@ def _dummy_hash_for(rounds: int) -> str:
     return bcrypt.hashpw(b"dummy", bcrypt.gensalt(rounds=rounds)).decode("ascii")
 
 
-# Tokens 
+# Tokens
 
 
 def _password_tag(password_hash: str | None) -> str | None:
@@ -146,7 +149,7 @@ def decode_access_token(token: str, settings: Settings) -> TokenClaims:
         raise AuthError("Invalid or expired access token.") from exc
 
 
-# Sessions 
+# Sessions
 
 
 def _session_response(
@@ -159,6 +162,7 @@ def _session_response(
         session_id=session_id,
         user_id=str(user.id),
         expires_in=settings.access_token_ttl_seconds,
+        email_verified=user.email_verified_at is not None,
     )
 
 
@@ -278,6 +282,67 @@ async def change_password(
     response = _session_response(user, session_id, settings)
     await db.commit()
     return response
+
+
+# Email codes
+
+
+def _wrong_code() -> RegistrationError:
+    # The same answer for a wrong, expired or used code and an unknown email.
+    return RegistrationError("The code is wrong or has expired.", "code")
+
+
+async def email_to_verify(db: AsyncSession, user_id: uuid.UUID) -> str | None:
+    """The account's address, or None when it is already verified."""
+    user = await db.get(User, user_id)
+    if user is None or user.email is None:
+        raise RegistrationError("A guest has no email address.", "session")
+    return None if user.email_verified_at is not None else user.email
+
+
+async def verify_email(
+    db: AsyncSession,
+    redis_client: Redis,
+    user_id: uuid.UUID,
+    code: str,
+    settings: Settings,
+) -> None:
+    email = await email_to_verify(db, user_id)
+    if email is None:
+        return
+    if not await code_service.consume(redis_client, "verify", email, code, settings):
+        raise _wrong_code()
+    user = await _lock_user(db, user_id)
+    user.email_verified_at = datetime.now(UTC)
+    await db.commit()
+
+
+async def has_account(db: AsyncSession, email: str) -> bool:
+    found = await db.scalar(select(User.id).where(User.email == email))
+    return found is not None
+
+
+async def reset_password(
+    db: AsyncSession,
+    redis_client: Redis,
+    request: c.PasswordResetRequest,
+    settings: Settings,
+) -> c.SessionResponse:
+    """Set a new password with an emailed code. Every older token stops working."""
+    email = normalize_email(request.email)
+    if not await code_service.consume(
+        redis_client, "reset", email, request.code, settings
+    ):
+        raise _wrong_code()
+    user_id = await db.scalar(select(User.id).where(User.email == email))
+    if user_id is None:
+        raise _wrong_code()
+    password_hash = await hash_password(request.new_password)
+    user = await _lock_user(db, user_id)
+    user.password_hash = password_hash
+    if user.email_verified_at is None:  # the code came from that inbox
+        user.email_verified_at = datetime.now(UTC)
+    return await _open_session(db, user, settings)
 
 
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:

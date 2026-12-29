@@ -71,6 +71,7 @@ const session: SessionResponse = {
   session_id: "sess-1",
   user_id: "user-1",
   expires_in: 3600,
+  email_verified: false,
 };
 
 const order: Order = {
@@ -1192,6 +1193,49 @@ describe("account requests", () => {
     expect(calls).toEqual([
       ["/api/v1/auth/upgrade", { email: "Me@Example.com", password: "longenough" }, "Bearer tok-123"],
       ["/api/v1/auth/password", { current_password: "longenough", new_password: "even-longer" }, "Bearer new-1"],
+    ]);
+  });
+
+  it("verifies the email without replacing the token", async () => {
+    useStore.getState().setSession(session, false, "me@example.com");
+    const calls: [string, unknown][] = [];
+    const client = new ApiClient({
+      baseUrl: "/api/v1",
+      fetchImpl: (url, init) => {
+        calls.push([String(url), init?.body ? JSON.parse(String(init.body)) : null]);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    await client.sendVerificationCode();
+    expect(useStore.getState().session.emailVerified).toBe(false);
+    await client.verifyEmail("012345");
+    expect(useStore.getState().session).toMatchObject({ accessToken: "tok-123", emailVerified: true });
+    expect(calls).toEqual([
+      ["/api/v1/auth/email/send-code", null],
+      ["/api/v1/auth/email/verify", { code: "012345" }],
+    ]);
+  });
+
+  it("signs in after a password reset", async () => {
+    useStore.getState().clearSession();
+    const bodies: unknown[] = [];
+    const replies = [
+      new Response(null, { status: 204 }),
+      new Response(JSON.stringify({ ...session, email_verified: true })),
+    ];
+    const client = new ApiClient({
+      fetchImpl: (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Promise.resolve(replies.shift()!);
+      },
+    });
+    await client.forgotPassword("me@example.com");
+    expect(useStore.getState().session.status).toBe("anonymous");
+    await client.resetPassword("me@example.com", "012345", "even-longer");
+    expect(useStore.getState().session).toMatchObject({ email: "me@example.com", isGuest: false, emailVerified: true });
+    expect(bodies).toEqual([
+      { email: "me@example.com" },
+      { email: "me@example.com", code: "012345", new_password: "even-longer" },
     ]);
   });
 

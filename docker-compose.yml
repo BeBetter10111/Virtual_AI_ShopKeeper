@@ -29,6 +29,14 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Catches every email in development. Read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
   api:
     build:
       context: .
@@ -39,6 +47,7 @@ services:
     environment:
       DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-shopkeeper}:${POSTGRES_PASSWORD:-shopkeeper_dev}@postgres:5432/${POSTGRES_DB:-shopkeeper}"
       REDIS_URL: redis://redis:6379/0
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-replace-this-secret}
     volumes:
       # Keeps the CLIP weights (about 600 MB) when the container is recreated.

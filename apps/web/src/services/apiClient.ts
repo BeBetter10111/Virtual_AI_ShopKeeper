@@ -88,6 +88,10 @@ const FRIENDLY = {
   },
 } as const;
 
+/** The form field the server rejected, if it named one. */
+export const failedField = (error: unknown): unknown =>
+  error instanceof ApiClientError && error.code === "VALIDATION_ERROR" ? error.details?.field : undefined;
+
 /** A message that is safe to show a shopper, in their language. */
 export function describeError(
   error: unknown,
@@ -126,7 +130,8 @@ function parseSession(json: unknown): SessionResponse {
     typeof json.access_token === "string" &&
     typeof json.session_id === "string" &&
     typeof json.user_id === "string" &&
-    typeof json.expires_in === "number"
+    typeof json.expires_in === "number" &&
+    typeof json.email_verified === "boolean"
   ) {
     return json as unknown as SessionResponse;
   }
@@ -146,6 +151,8 @@ function parseCart(json: unknown): CartSummary {
   }
   throw unexpected("cart");
 }
+
+const parseNothing = (): void => undefined; // 204 No Content
 
 function parseWithKeys<T>(what: string, keys: readonly string[]): (json: unknown) => T {
   return (json) => {
@@ -304,6 +311,40 @@ export class ApiClient {
     });
     const { email } = useStore.getState().session;
     useStore.getState().setSession(session, false, email ?? undefined);
+    return session;
+  }
+
+  /** Emails a new verification code to the signed-in account. */
+  sendVerificationCode(): Promise<void> {
+    return this.request({ method: "POST", path: "/auth/email/send-code", parse: parseNothing });
+  }
+
+  async verifyEmail(code: string): Promise<void> {
+    await this.request({ method: "POST", path: "/auth/email/verify", body: { code }, parse: parseNothing });
+    useStore.getState().markEmailVerified();
+  }
+
+  /** Emails a reset code. The server does not say whether the account exists. */
+  forgotPassword(email: string): Promise<void> {
+    return this.request({
+      method: "POST",
+      path: "/auth/password/forgot",
+      body: { email },
+      auth: false,
+      parse: parseNothing,
+    });
+  }
+
+  /** Sets a new password with the emailed code and signs in. */
+  async resetPassword(email: string, code: string, newPassword: string): Promise<SessionResponse> {
+    const session = await this.request({
+      method: "POST",
+      path: "/auth/password/reset",
+      body: { email, code, new_password: newPassword },
+      auth: false,
+      parse: parseSession,
+    });
+    useStore.getState().setSession(session, false, email);
     return session;
   }
 

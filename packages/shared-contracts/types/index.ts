@@ -93,11 +93,28 @@ export interface PasswordChangeRequest {
   new_password: string;
 }
 
+/** `code` is the six digits from the email. */
+export interface EmailVerifyRequest {
+  code: string;
+}
+
+export interface PasswordForgotRequest {
+  email: string;
+}
+
+export interface PasswordResetRequest {
+  email: string;
+  code: string;
+  new_password: string;
+}
+
 export interface SessionResponse {
   access_token: string;
   session_id: string;
   user_id: string;
   expires_in: number;
+  /** Always false for a guest. */
+  email_verified: boolean;
 }
 
 export interface ShelfProduct {

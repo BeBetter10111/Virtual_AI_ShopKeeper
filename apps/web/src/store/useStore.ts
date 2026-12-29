@@ -37,6 +37,7 @@ export interface SessionState {
   isGuest: boolean;
   /** Null for a guest. */
   email: string | null;
+  emailVerified: boolean;
 }
 
 export interface SubtitleLine {
@@ -112,6 +113,7 @@ export interface StoreState extends Preferences {
   lastOrder: Order | null;
 
   setSession: (session: SessionResponse, isGuest: boolean, email?: string) => void;
+  markEmailVerified: () => void;
   clearSession: () => void;
   /** Ignores a cart that is older than the one already held (same cart, lower version). */
   setCart: (cart: CartSummary) => void;
@@ -154,7 +156,7 @@ export interface StoreState extends Preferences {
 
 type StateData = Omit<
   StoreState,
-  | "setSession" | "clearSession" | "setCart" | "clearCart" | "showSubtitle"
+  | "setSession" | "markEmailVerified" | "clearSession" | "setCart" | "clearCart" | "showSubtitle"
   | "appendAgentSubtitle" | "clearSubtitle" | "setAccessibilityMode"
   | "setHighContrast" | "setLanguage" | "setConnectionStatus" | "setPerformanceMode"
   | "setDevicePermission" | "notify" | "dismissToast" | "setUnity" | "setLayout"
@@ -172,6 +174,7 @@ const anonymousSession: SessionState = {
   expiresAt: null,
   isGuest: false,
   email: null,
+  emailVerified: false,
 };
 
 function initialData(): StateData {
@@ -211,8 +214,11 @@ export const useStore = create<StoreState>()((set, get) => ({
         expiresAt: Date.now() + session.expires_in * 1000,
         isGuest,
         email: email?.trim().toLowerCase() ?? null,
+        emailVerified: session.email_verified,
       },
     }),
+
+  markEmailVerified: () => set((state) => ({ session: { ...state.session, emailVerified: true } })),
 
   clearSession: () => {
     const { language, theme, accessibilityMode, highContrast, popups, favorites } = get();

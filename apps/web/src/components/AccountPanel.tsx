@@ -1,25 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useText } from "../i18n";
-import { api, ApiClientError, describeError } from "../services/apiClient";
+import { api, describeError, failedField } from "../services/apiClient";
 import { useStore } from "../store/useStore";
-
-const failedField = (error: unknown): unknown =>
-  error instanceof ApiClientError && error.code === "VALIDATION_ERROR" ? error.details?.field : undefined;
-
-/** Two new-password boxes that must match, shared by both account forms. */
-function NewPassword({ label }: { label: string }) {
-  const { t } = useText();
-  return <>
-    <label>{label} <input type="password" name="new" autoComplete="new-password" required minLength={8}
-      aria-describedby="new-password-hint" /></label>
-    <p className="hint" id="new-password-hint">{t.passwordHint}</p>
-    <label>{t.confirmPassword} <input type="password" name="confirm" autoComplete="new-password" required /></label>
-  </>;
-}
+import { NewPassword } from "./NewPassword";
+import { VerifyEmail } from "./VerifyEmail";
 
 export function AccountPanel() {
   const { t } = useText();
-  const { isGuest, email } = useStore((state) => state.session);
+  const { isGuest, email, emailVerified } = useStore((state) => state.session);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
@@ -54,7 +42,8 @@ export function AccountPanel() {
   }
 
   return <>
-    <p>{isGuest ? t.guestAccount : <>{t.signedInAs} <strong className="email">{email}</strong></>}</p>
+    <p>{isGuest ? t.guestAccount : <>{t.signedInAs} <strong className="email">{email}</strong>{emailVerified && <> ({t.verified})</>}</>}</p>
+    {!isGuest && !emailVerified && <VerifyEmail />}
     <section className="setting">
       <h3>{isGuest ? t.register : t.changePassword}</h3>
       {isGuest && <p className="hint">{t.upgradeHint}</p>}

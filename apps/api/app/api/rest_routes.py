@@ -7,6 +7,7 @@ from typing import Annotated, Any, cast
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -28,9 +29,16 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_db_session, get_redis
 from app.models.domain import Product, ShelfLocation
 from app.schemas import contracts as c
-from app.services import auth_service, cart_service, order_service
+from app.services import (
+    auth_service,
+    cart_service,
+    code_service,
+    mail_service,
+    order_service,
+)
 from app.services.auth_service import AuthError, RegistrationError
 from app.services.cart_service import CartError, size_sort_key
+from app.services.code_service import CodePurpose
 from app.services.inventory_search import (
     MAX_MATCHES,
     pick_alternatives,
@@ -53,6 +61,9 @@ MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # fallback image upload limit
 MAX_QUERY_TEXT_CHARS = 200
 VISUAL_SEARCH_PER_MINUTE = 10  # per user; each upload costs a model pass
 PASSWORD_CHANGES_PER_MINUTE = 5  # per user; slows down guessing the old password
+CODE_EMAILS_PER_MINUTE = 1  # per address and purpose
+CODE_EMAILS_PER_HOUR = 5
+CODE_ATTEMPTS_PER_MINUTE = 10  # per address and purpose
 
 SERVICE_ERRORS = (AuthError, RegistrationError, CartError)
 
@@ -107,6 +118,7 @@ router = APIRouter(prefix="/api/v1", route_class=ApiRoute)
 bearer_scheme = HTTPBearer(auto_error=False)
 DbSession = Annotated[AsyncSession, Depends(get_db_session)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+RedisClient = Annotated[Redis, Depends(get_redis)]
 
 
 @dataclass(frozen=True)
@@ -146,21 +158,58 @@ IfMatch = Annotated[str | None, Header(alias="If-Match")]
 
 
 async def _enforce_rate_limit(
-    redis_client: Redis, key: str, per_minute: int, message: str
+    redis_client: Redis, key: str, limit: int, message: str, window_seconds: int = 60
 ) -> None:
-    """Allow `per_minute` calls per key per minute (fails open)."""
+    """Allow `limit` calls per key per window (fails open)."""
     try:
         # The key is created with its expiry in one step, so it can never get stuck.
-        await cast("Awaitable[Any]", redis_client.set(key, 0, ex=60, nx=True))
+        await cast(
+            "Awaitable[Any]", redis_client.set(key, 0, ex=window_seconds, nx=True)
+        )
         count = int(await cast("Awaitable[int]", redis_client.incr(key)))
     except Exception:
         logger.warning("Rate limiter unavailable; allowing the request", exc_info=True)
         return
-    if count > per_minute:
+    if count > limit:
         raise CartError("RATE_LIMITED", 429, message)
 
 
 # --- Auth ---------------------------------------------------------------------
+
+
+async def _limit_code_emails(
+    redis_client: Redis, purpose: CodePurpose, email: str, settings: Settings
+) -> None:
+    message = "A code was just requested. Try again later."
+    for prefix, limit, window in (
+        ("ratelimit:codemail:minute", CODE_EMAILS_PER_MINUTE, 60),
+        ("ratelimit:codemail:hour", CODE_EMAILS_PER_HOUR, 3600),
+    ):
+        key = code_service.email_key(prefix, purpose, email, settings)
+        await _enforce_rate_limit(redis_client, key, limit, message, window)
+
+
+async def _limit_code_attempts(
+    redis_client: Redis, purpose: CodePurpose, email: str, settings: Settings
+) -> None:
+    await _enforce_rate_limit(
+        redis_client,
+        code_service.email_key("ratelimit:codetry", purpose, email, settings),
+        CODE_ATTEMPTS_PER_MINUTE,
+        "Too many attempts. Try again in a minute.",
+    )
+
+
+async def _welcome(
+    background: BackgroundTasks, redis_client: Redis, raw: str, settings: Settings
+) -> None:
+    """Mail the first verification code; the new account never depends on it."""
+    email = auth_service.normalize_email(raw)
+    try:
+        await _limit_code_emails(redis_client, "verify", email, settings)
+    except CartError:
+        return
+    background.add_task(mail_service.send_code, redis_client, "verify", email, settings)
 
 
 @router.post("/auth/session")
@@ -178,18 +227,93 @@ async def create_session(
 
 @router.post("/auth/register")
 async def register(
-    body: c.RegisterRequest, db: DbSession, settings: AppSettings
+    body: c.RegisterRequest,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
 ) -> c.SessionResponse:
-    return await auth_service.register_user(db, body, settings)
+    session = await auth_service.register_user(db, body, settings)
+    await _welcome(background, redis_client, body.email, settings)
+    return session
 
 
 @router.post("/auth/upgrade")
 async def upgrade_guest(
-    body: c.UpgradeRequest, user: CurrentUser, db: DbSession, settings: AppSettings
+    body: c.UpgradeRequest,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
 ) -> c.SessionResponse:
-    return await auth_service.upgrade_guest(
+    session = await auth_service.upgrade_guest(
         db, user.user_id, user.session_id, body, settings
     )
+    await _welcome(background, redis_client, body.email, settings)
+    return session
+
+
+@router.post("/auth/email/send-code", status_code=204)
+async def send_verification_code(
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
+) -> None:
+    email = await auth_service.email_to_verify(db, user.user_id)
+    await db.close()  # sending can be slow; do not hold a connection meanwhile
+    if email is None:
+        return
+    await _limit_code_emails(redis_client, "verify", email, settings)
+    background.add_task(mail_service.send_code, redis_client, "verify", email, settings)
+
+
+@router.post("/auth/email/verify", status_code=204)
+async def verify_email(
+    body: c.EmailVerifyRequest,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+) -> None:
+    email = await auth_service.email_to_verify(db, user.user_id)
+    if email is None:
+        return
+    await _limit_code_attempts(redis_client, "verify", email, settings)
+    await auth_service.verify_email(db, redis_client, user.user_id, body.code, settings)
+
+
+@router.post("/auth/password/forgot", status_code=204)
+async def forgot_password(
+    body: c.PasswordForgotRequest,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
+) -> None:
+    """Mail a reset code. The answer never tells whether the account exists."""
+    email = auth_service.normalize_email(body.email)
+    await _limit_code_emails(redis_client, "reset", email, settings)
+    known = await auth_service.has_account(db, email)
+    await db.close()  # sending can be slow; do not hold a connection meanwhile
+    if known:
+        background.add_task(
+            mail_service.send_code, redis_client, "reset", email, settings
+        )
+
+
+@router.post("/auth/password/reset")
+async def reset_password(
+    body: c.PasswordResetRequest,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+) -> c.SessionResponse:
+    email = auth_service.normalize_email(body.email)
+    await _limit_code_attempts(redis_client, "reset", email, settings)
+    return await auth_service.reset_password(db, redis_client, body, settings)
 
 
 @router.post("/auth/password")

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,6 +24,14 @@ class Settings(BaseSettings):
 
     jwt_secret_key: str = "change-me"
     access_token_ttl_seconds: int = 3600
+
+    # Defaults match the Mailpit service in docker-compose.yml.
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_security: Literal["none", "starttls", "ssl"] = "none"
+    mail_from: str = "Virtual AI Shopkeeper <no-reply@shopkeeper.local>"
 
     health_probe_timeout_seconds: float = 2.0
 
