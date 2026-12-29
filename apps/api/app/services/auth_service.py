@@ -322,6 +322,29 @@ async def has_account(db: AsyncSession, email: str) -> bool:
     return found is not None
 
 
+async def reset_password(
+    db: AsyncSession,
+    redis_client: Redis,
+    request: c.PasswordResetRequest,
+    settings: Settings,
+) -> c.SessionResponse:
+    """Set a new password with an emailed code. Every older token stops working."""
+    email = normalize_email(request.email)
+    if not await code_service.consume(
+        redis_client, "reset", email, request.code, settings
+    ):
+        raise _wrong_code()
+    user_id = await db.scalar(select(User.id).where(User.email == email))
+    if user_id is None:
+        raise _wrong_code()
+    password_hash = await hash_password(request.new_password)
+    user = await _lock_user(db, user_id)
+    user.password_hash = password_hash
+    if user.email_verified_at is None:  # the code came from that inbox
+        user.email_verified_at = datetime.now(UTC)
+    return await _open_session(db, user, settings)
+
+
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
     user = await db.get(User, claims.user_id)
     if user is None or claims.password_tag != _password_tag(user.password_hash):
