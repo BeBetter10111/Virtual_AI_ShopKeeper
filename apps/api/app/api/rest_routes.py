@@ -28,9 +28,10 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_db_session, get_redis
 from app.models.domain import Product, ShelfLocation
 from app.schemas import contracts as c
-from app.services import auth_service, cart_service, order_service
+from app.services import auth_service, cart_service, code_service, order_service
 from app.services.auth_service import AuthError, RegistrationError
 from app.services.cart_service import CartError, size_sort_key
+from app.services.code_service import CodePurpose
 from app.services.inventory_search import (
     MAX_MATCHES,
     pick_alternatives,
@@ -53,6 +54,8 @@ MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # fallback image upload limit
 MAX_QUERY_TEXT_CHARS = 200
 VISUAL_SEARCH_PER_MINUTE = 10  # per user; each upload costs a model pass
 PASSWORD_CHANGES_PER_MINUTE = 5  # per user; slows down guessing the old password
+CODE_EMAILS_PER_MINUTE = 1  # per address and purpose
+CODE_EMAILS_PER_HOUR = 5
 
 SERVICE_ERRORS = (AuthError, RegistrationError, CartError)
 
@@ -163,6 +166,18 @@ async def _enforce_rate_limit(
 
 
 # --- Auth ---------------------------------------------------------------------
+
+
+async def _limit_code_emails(
+    redis_client: Redis, purpose: CodePurpose, email: str, settings: Settings
+) -> None:
+    message = "A code was just requested. Try again later."
+    for prefix, limit, window in (
+        ("ratelimit:codemail:minute", CODE_EMAILS_PER_MINUTE, 60),
+        ("ratelimit:codemail:hour", CODE_EMAILS_PER_HOUR, 3600),
+    ):
+        key = code_service.email_key(prefix, purpose, email, settings)
+        await _enforce_rate_limit(redis_client, key, limit, message, window)
 
 
 @router.post("/auth/session")
