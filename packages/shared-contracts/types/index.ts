@@ -98,6 +98,10 @@ export interface EmailVerifyRequest {
   code: string;
 }
 
+export interface PasswordForgotRequest {
+  email: string;
+}
+
 export interface SessionResponse {
   access_token: string;
   session_id: string;

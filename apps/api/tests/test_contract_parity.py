@@ -712,6 +712,7 @@ INVENTORY_MODELS = [
     "UpgradeRequest",
     "PasswordChangeRequest",
     "EmailVerifyRequest",
+    "PasswordForgotRequest",
     "SessionResponse",
     "ShelfProduct",
     "Shelf",

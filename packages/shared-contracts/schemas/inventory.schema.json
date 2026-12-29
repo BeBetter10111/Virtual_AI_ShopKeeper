@@ -105,6 +105,14 @@
         "code": { "type": "string", "pattern": "^[0-9]{6}$" }
       }
     },
+    "PasswordForgotRequest": {
+      "type": "object",
+      "required": ["email"],
+      "additionalProperties": false,
+      "properties": {
+        "email": { "type": "string", "format": "email" }
+      }
+    },
     "SessionResponse": {
       "type": "object",
       "required": ["access_token", "session_id", "user_id", "expires_in"],

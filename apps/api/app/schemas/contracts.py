@@ -130,6 +130,10 @@ class EmailVerifyRequest(ContractModel):
     code: EmailCode
 
 
+class PasswordForgotRequest(ContractModel):
+    email: str
+
+
 class SessionResponse(ContractModel):
     access_token: str
     session_id: str
