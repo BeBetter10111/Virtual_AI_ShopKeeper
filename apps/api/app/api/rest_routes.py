@@ -63,6 +63,7 @@ VISUAL_SEARCH_PER_MINUTE = 10  # per user; each upload costs a model pass
 PASSWORD_CHANGES_PER_MINUTE = 5  # per user; slows down guessing the old password
 CODE_EMAILS_PER_MINUTE = 1  # per address and purpose
 CODE_EMAILS_PER_HOUR = 5
+CODE_ATTEMPTS_PER_MINUTE = 10  # per address and purpose
 
 SERVICE_ERRORS = (AuthError, RegistrationError, CartError)
 
@@ -188,6 +189,17 @@ async def _limit_code_emails(
         await _enforce_rate_limit(redis_client, key, limit, message, window)
 
 
+async def _limit_code_attempts(
+    redis_client: Redis, purpose: CodePurpose, email: str, settings: Settings
+) -> None:
+    await _enforce_rate_limit(
+        redis_client,
+        code_service.email_key("ratelimit:codetry", purpose, email, settings),
+        CODE_ATTEMPTS_PER_MINUTE,
+        "Too many attempts. Try again in a minute.",
+    )
+
+
 async def _welcome(
     background: BackgroundTasks, redis_client: Redis, raw: str, settings: Settings
 ) -> None:
@@ -233,6 +245,21 @@ async def upgrade_guest(
     return await auth_service.upgrade_guest(
         db, user.user_id, user.session_id, body, settings
     )
+
+
+@router.post("/auth/email/verify", status_code=204)
+async def verify_email(
+    body: c.EmailVerifyRequest,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+) -> None:
+    email = await auth_service.email_to_verify(db, user.user_id)
+    if email is None:
+        return
+    await _limit_code_attempts(redis_client, "verify", email, settings)
+    await auth_service.verify_email(db, redis_client, user.user_id, body.code, settings)
 
 
 @router.post("/auth/password")
