@@ -6,12 +6,14 @@ import { useStore } from "../store/useStore";
 import { Icon } from "./Icon";
 import { LanguageSelect } from "./LanguageSelect";
 import { ProductArt } from "./ProductArt";
+import { ResetPassword } from "./ResetPassword";
 
 export function OnboardingGate() {
   const { t } = useText();
   const dark = useDarkMode();
   const highContrast = useStore((state) => state.highContrast);
   const [register, setRegister] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const accessibility = useStore((state) => state.accessibilityMode);
@@ -69,21 +71,27 @@ export function OnboardingGate() {
         {error && <p className="alert" role="alert">{error}</p>}
         <details>
           <summary>{t.accountToggle}</summary>
-          <form onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            void enter("account", new FormData(event.currentTarget));
-          }}>
-            <label>{t.email} <input type="email" name="email" autoComplete="email" required /></label>
-            <label>{t.password} <input type="password" name="password" autoComplete={register ? "new-password" : "current-password"}
-              required minLength={register ? 8 : undefined} aria-describedby={register ? "password-hint" : undefined} /></label>
-            {register && <p className="hint" id="password-hint">{t.passwordHint}</p>}
-            <div className="controls">
-              <button disabled={busy}>{register ? t.register : t.signIn}</button>
-              <button type="button" className="quiet" disabled={busy} onClick={() => setRegister(!register)}>
-                {register ? t.haveAccount : t.needAccount}
-              </button>
-            </div>
-          </form>
+          {resetting
+            ? <ResetPassword onBack={() => setResetting(false)} />
+            : <form onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              void enter("account", new FormData(event.currentTarget));
+            }}>
+              <label>{t.email} <input type="email" name="email" autoComplete="email" required /></label>
+              <label>{t.password} <input type="password" name="password" autoComplete={register ? "new-password" : "current-password"}
+                required minLength={register ? 8 : undefined} aria-describedby={register ? "password-hint" : undefined} /></label>
+              {register && <p className="hint" id="password-hint">{t.passwordHint}</p>}
+              <div className="controls">
+                <button disabled={busy}>{register ? t.register : t.signIn}</button>
+                <button type="button" className="quiet" disabled={busy} onClick={() => setRegister(!register)}>
+                  {register ? t.haveAccount : t.needAccount}
+                </button>
+                {!register && <button type="button" className="quiet" disabled={busy} onClick={() => {
+                  setError("");
+                  setResetting(true);
+                }}>{t.forgotPassword}</button>}
+              </div>
+            </form>}
         </details>
       </div>
     </main>
