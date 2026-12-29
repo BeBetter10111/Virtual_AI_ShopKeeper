@@ -317,6 +317,11 @@ async def verify_email(
     await db.commit()
 
 
+async def has_account(db: AsyncSession, email: str) -> bool:
+    found = await db.scalar(select(User.id).where(User.email == email))
+    return found is not None
+
+
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
     user = await db.get(User, claims.user_id)
     if user is None or claims.password_tag != _password_tag(user.password_hash):
