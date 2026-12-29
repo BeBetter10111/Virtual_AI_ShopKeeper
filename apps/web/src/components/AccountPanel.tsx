@@ -2,17 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useText } from "../i18n";
 import { api, describeError, failedField } from "../services/apiClient";
 import { useStore } from "../store/useStore";
-
-/** Two new-password boxes that must match, shared by both account forms. */
-function NewPassword({ label }: { label: string }) {
-  const { t } = useText();
-  return <>
-    <label>{label} <input type="password" name="new" autoComplete="new-password" required minLength={8}
-      aria-describedby="new-password-hint" /></label>
-    <p className="hint" id="new-password-hint">{t.passwordHint}</p>
-    <label>{t.confirmPassword} <input type="password" name="confirm" autoComplete="new-password" required /></label>
-  </>;
-}
+import { NewPassword } from "./NewPassword";
 
 export function AccountPanel() {
   const { t } = useText();
