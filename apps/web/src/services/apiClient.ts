@@ -335,6 +335,19 @@ export class ApiClient {
     });
   }
 
+  /** Sets a new password with the emailed code and signs in. */
+  async resetPassword(email: string, code: string, newPassword: string): Promise<SessionResponse> {
+    const session = await this.request({
+      method: "POST",
+      path: "/auth/password/reset",
+      body: { email, code, new_password: newPassword },
+      auth: false,
+      parse: parseSession,
+    });
+    useStore.getState().setSession(session, false, email);
+    return session;
+  }
+
   // -- Catalogue --
 
   async getStoreLayout(): Promise<StoreLayout> {
