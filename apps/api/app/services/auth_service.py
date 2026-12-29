@@ -6,11 +6,13 @@ import re
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 
 import bcrypt
 import jwt
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.models.domain import ChatSession, User
 from app.schemas import contracts as c
+from app.services import code_service
 
 JWT_ALGORITHM = "HS256"
 BCRYPT_ROUNDS = 12
@@ -284,12 +287,34 @@ async def change_password(
 # Email codes
 
 
+def _wrong_code() -> RegistrationError:
+    # The same answer for a wrong, expired or used code and an unknown email.
+    return RegistrationError("The code is wrong or has expired.", "code")
+
+
 async def email_to_verify(db: AsyncSession, user_id: uuid.UUID) -> str | None:
     """The account's address, or None when it is already verified."""
     user = await db.get(User, user_id)
     if user is None or user.email is None:
         raise RegistrationError("A guest has no email address.", "session")
     return None if user.email_verified_at is not None else user.email
+
+
+async def verify_email(
+    db: AsyncSession,
+    redis_client: Redis,
+    user_id: uuid.UUID,
+    code: str,
+    settings: Settings,
+) -> None:
+    email = await email_to_verify(db, user_id)
+    if email is None:
+        return
+    if not await code_service.consume(redis_client, "verify", email, code, settings):
+        raise _wrong_code()
+    user = await _lock_user(db, user_id)
+    user.email_verified_at = datetime.now(UTC)
+    await db.commit()
 
 
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
