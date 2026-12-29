@@ -88,6 +88,10 @@ const FRIENDLY = {
   },
 } as const;
 
+/** The form field the server rejected, if it named one. */
+export const failedField = (error: unknown): unknown =>
+  error instanceof ApiClientError && error.code === "VALIDATION_ERROR" ? error.details?.field : undefined;
+
 /** A message that is safe to show a shopper, in their language. */
 export function describeError(
   error: unknown,

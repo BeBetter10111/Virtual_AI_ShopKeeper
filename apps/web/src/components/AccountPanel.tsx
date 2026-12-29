@@ -1,10 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useText } from "../i18n";
-import { api, ApiClientError, describeError } from "../services/apiClient";
+import { api, describeError, failedField } from "../services/apiClient";
 import { useStore } from "../store/useStore";
-
-const failedField = (error: unknown): unknown =>
-  error instanceof ApiClientError && error.code === "VALIDATION_ERROR" ? error.details?.field : undefined;
 
 /** Two new-password boxes that must match, shared by both account forms. */
 function NewPassword({ label }: { label: string }) {
