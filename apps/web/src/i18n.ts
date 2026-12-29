@@ -19,6 +19,8 @@ const en = {
   passwordHint: "At least 8 characters",
   signInFailed: "That email and password do not match.",
   registerFailed: "Could not create the account. Check the email, or sign in if you already have one.",
+  emailCode: "6-digit code",
+  emailCodeHint: "The 6 digits from the email",
   // Header
   connection: {
     idle: "Shopkeeper offline",
@@ -207,6 +209,8 @@ const vi: Text = {
   passwordHint: "Ít nhất 8 ký tự",
   signInFailed: "Email hoặc mật khẩu không đúng.",
   registerFailed: "Chưa tạo được tài khoản. Kiểm tra lại email, hoặc đăng nhập nếu bạn đã có tài khoản.",
+  emailCode: "Mã 6 số",
+  emailCodeHint: "6 chữ số trong email",
   connection: {
     idle: "Người bán chưa trực tuyến",
     connecting: "Đang kết nối…",
