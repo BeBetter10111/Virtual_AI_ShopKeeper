@@ -37,6 +37,7 @@ export interface SessionState {
   isGuest: boolean;
   /** Null for a guest. */
   email: string | null;
+  emailVerified: boolean;
 }
 
 export interface SubtitleLine {
@@ -172,6 +173,7 @@ const anonymousSession: SessionState = {
   expiresAt: null,
   isGuest: false,
   email: null,
+  emailVerified: false,
 };
 
 function initialData(): StateData {
@@ -211,6 +213,7 @@ export const useStore = create<StoreState>()((set, get) => ({
         expiresAt: Date.now() + session.expires_in * 1000,
         isGuest,
         email: email?.trim().toLowerCase() ?? null,
+        emailVerified: session.email_verified,
       },
     }),
 
