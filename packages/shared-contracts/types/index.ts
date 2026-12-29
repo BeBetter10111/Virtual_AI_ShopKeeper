@@ -102,6 +102,12 @@ export interface PasswordForgotRequest {
   email: string;
 }
 
+export interface PasswordResetRequest {
+  email: string;
+  code: string;
+  new_password: string;
+}
+
 export interface SessionResponse {
   access_token: string;
   session_id: string;

@@ -134,6 +134,12 @@ class PasswordForgotRequest(ContractModel):
     email: str
 
 
+class PasswordResetRequest(ContractModel):
+    email: str
+    code: EmailCode
+    new_password: Annotated[str, Field(min_length=8)]
+
+
 class SessionResponse(ContractModel):
     access_token: str
     session_id: str

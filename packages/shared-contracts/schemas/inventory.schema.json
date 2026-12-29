@@ -113,6 +113,16 @@
         "email": { "type": "string", "format": "email" }
       }
     },
+    "PasswordResetRequest": {
+      "type": "object",
+      "required": ["email", "code", "new_password"],
+      "additionalProperties": false,
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "code": { "type": "string", "pattern": "^[0-9]{6}$" },
+        "new_password": { "type": "string", "minLength": 8 }
+      }
+    },
     "SessionResponse": {
       "type": "object",
       "required": ["access_token", "session_id", "user_id", "expires_in"],
