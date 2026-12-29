@@ -281,6 +281,17 @@ async def change_password(
     return response
 
 
+# Email codes
+
+
+async def email_to_verify(db: AsyncSession, user_id: uuid.UUID) -> str | None:
+    """The account's address, or None when it is already verified."""
+    user = await db.get(User, user_id)
+    if user is None or user.email is None:
+        raise RegistrationError("A guest has no email address.", "session")
+    return None if user.email_verified_at is not None else user.email
+
+
 async def load_user(db: AsyncSession, claims: TokenClaims) -> User:
     user = await db.get(User, claims.user_id)
     if user is None or claims.password_tag != _password_tag(user.password_hash):
