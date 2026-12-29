@@ -324,6 +324,17 @@ export class ApiClient {
     useStore.getState().markEmailVerified();
   }
 
+  /** Emails a reset code. The server does not say whether the account exists. */
+  forgotPassword(email: string): Promise<void> {
+    return this.request({
+      method: "POST",
+      path: "/auth/password/forgot",
+      body: { email },
+      auth: false,
+      parse: parseNothing,
+    });
+  }
+
   // -- Catalogue --
 
   async getStoreLayout(): Promise<StoreLayout> {
