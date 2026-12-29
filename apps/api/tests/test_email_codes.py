@@ -19,6 +19,7 @@ from scripts.seed_store import seed
 BASE = "/api/v1/auth"
 EMAIL = "shopper@example.com"
 OLD = "first-password"
+NEW = "second-password"
 
 Outbox = list[tuple[str, str]]
 
@@ -64,6 +65,15 @@ async def verify(client: AsyncClient, session: dict[str, Any], code: str) -> Res
     )
 
 
+async def forgot(client: AsyncClient, email: str = EMAIL) -> Response:
+    return await client.post(f"{BASE}/password/forgot", json={"email": email})
+
+
+async def reset(client: AsyncClient, code: str, email: str = EMAIL) -> Response:
+    body = {"email": email, "code": code, "new_password": NEW}
+    return await client.post(f"{BASE}/password/reset", json=body)
+
+
 def other_than(code: str) -> str:
     return f"{(int(code) + 1) % 1_000_000:06d}"
 
@@ -98,6 +108,46 @@ async def test_guest_upgrade_sends_a_code(client: AsyncClient, outbox: Outbox) -
     assert (await verify(client, response.json(), outbox[0][1])).status_code == 204
 
 
+async def test_reset_replaces_password_and_tokens(
+    client: AsyncClient, outbox: Outbox
+) -> None:
+    old_session = await register(client)
+    assert (await forgot(client, "SHOPPER@example.com")).status_code == 204
+    code = outbox[-1][1]
+    response = await reset(client, code)
+    assert response.status_code == 200, response.text
+    assert response.json()["email_verified"] is True
+    cart = "/api/v1/cart"
+    assert (await client.get(cart, headers=bearer(old_session))).status_code == 401
+    assert (await client.get(cart, headers=bearer(response.json()))).status_code == 200
+    assert (await login(client, OLD)).status_code == 401
+    assert (await login(client, NEW)).status_code == 200
+    assert_wrong_code(await reset(client, code))  # used
+
+
+async def test_unknown_email_looks_the_same(
+    client: AsyncClient, outbox: Outbox
+) -> None:
+    await register(client)
+    outbox.clear()
+    known, unknown = await forgot(client), await forgot(client, "nobody@example.com")
+    assert (known.status_code, known.content) == (unknown.status_code, unknown.content)
+    assert [address for address, _ in outbox] == [EMAIL]
+    wrong = other_than(outbox[0][1])
+    first = await reset(client, wrong)
+    second = await reset(client, wrong, "nobody@example.com")
+    assert_wrong_code(first)
+    assert first.json() == second.json()
+    limited = [await forgot(client), await forgot(client, "nobody@example.com")]
+    assert [response.status_code for response in limited] == [429, 429]
+
+
+async def test_verify_code_cannot_reset(client: AsyncClient, outbox: Outbox) -> None:
+    await register(client)
+    assert_wrong_code(await reset(client, outbox[0][1]))
+    assert (await login(client, OLD)).status_code == 200
+
+
 async def test_code_is_discarded_after_five_wrong_tries(
     client: AsyncClient, outbox: Outbox
 ) -> None:
@@ -121,6 +171,16 @@ async def test_code_expires_and_is_not_stored_readably(
     await redis_client.pexpire(key, 1)
     await asyncio.sleep(0.05)
     assert_wrong_code(await verify(client, session, code))
+
+
+async def test_parallel_resets_use_the_code_once(
+    client: AsyncClient, outbox: Outbox
+) -> None:
+    await register(client)
+    await forgot(client)
+    code = outbox[-1][1]
+    responses = await asyncio.gather(reset(client, code), reset(client, code))
+    assert sorted(response.status_code for response in responses) == [200, 422]
 
 
 async def test_resend_is_limited_and_replaces_the_code(
