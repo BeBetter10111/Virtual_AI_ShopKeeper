@@ -3,10 +3,11 @@ import { useText } from "../i18n";
 import { api, describeError, failedField } from "../services/apiClient";
 import { useStore } from "../store/useStore";
 import { NewPassword } from "./NewPassword";
+import { VerifyEmail } from "./VerifyEmail";
 
 export function AccountPanel() {
   const { t } = useText();
-  const { isGuest, email } = useStore((state) => state.session);
+  const { isGuest, email, emailVerified } = useStore((state) => state.session);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
@@ -42,6 +43,7 @@ export function AccountPanel() {
 
   return <>
     <p>{isGuest ? t.guestAccount : <>{t.signedInAs} <strong className="email">{email}</strong></>}</p>
+    {!isGuest && !emailVerified && <VerifyEmail />}
     <section className="setting">
       <h3>{isGuest ? t.register : t.changePassword}</h3>
       {isGuest && <p className="hint">{t.upgradeHint}</p>}
