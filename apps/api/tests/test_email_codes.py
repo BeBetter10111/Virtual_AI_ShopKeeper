@@ -1,13 +1,69 @@
 """Email verification and password reset with emailed codes."""
 
+import re
+from email.message import EmailMessage
+from typing import Any
+
+import pytest
+from httpx import AsyncClient, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.core.config import get_settings
-from app.services import mail_service
+from app.core.config import Settings, get_settings
+from app.services import auth_service, mail_service
 from scripts.seed_store import seed
 
+BASE = "/api/v1/auth"
 EMAIL = "shopper@example.com"
+OLD = "first-password"
+
+Outbox = list[tuple[str, str]]
+
+
+@pytest.fixture(autouse=True)
+def fast_bcrypt(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auth_service, "BCRYPT_ROUNDS", 4)
+
+
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch: pytest.MonkeyPatch) -> Outbox:
+    """(recipient, code) of every email that would have been sent."""
+    sent: Outbox = []
+
+    async def fake_send(message: EmailMessage, email: str, _: Settings) -> None:
+        found = re.search(r"\b\d{6}\b", message.get_content())
+        assert found
+        sent.append((email, found.group()))
+
+    monkeypatch.setattr(mail_service, "send", fake_send)
+    return sent
+
+
+async def register(client: AsyncClient) -> dict[str, Any]:
+    body = {"email": " Shopper@Example.com ", "password": OLD}
+    response = await client.post(f"{BASE}/register", json=body)
+    assert response.status_code == 200, response.text
+    return dict(response.json())
+
+
+async def login(client: AsyncClient, password: str) -> Response:
+    body = {"mode": "login", "email": EMAIL, "password": password}
+    return await client.post(f"{BASE}/session", json=body)
+
+
+async def test_mail_failure_does_not_stop_registration(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    async def broken(*_: object) -> None:
+        raise OSError(f"cannot reach {EMAIL}")
+
+    monkeypatch.setattr(mail_service, "send", broken)
+    await register(client)
+    assert (await login(client, OLD)).status_code == 200
+    assert "Could not send a verify code: OSError" in caplog.text
+    assert EMAIL not in caplog.text
 
 
 def test_message_has_the_code_in_both_languages() -> None:
