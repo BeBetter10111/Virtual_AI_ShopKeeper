@@ -1196,6 +1196,26 @@ describe("account requests", () => {
     ]);
   });
 
+  it("verifies the email without replacing the token", async () => {
+    useStore.getState().setSession(session, false, "me@example.com");
+    const calls: [string, unknown][] = [];
+    const client = new ApiClient({
+      baseUrl: "/api/v1",
+      fetchImpl: (url, init) => {
+        calls.push([String(url), init?.body ? JSON.parse(String(init.body)) : null]);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    await client.sendVerificationCode();
+    expect(useStore.getState().session.emailVerified).toBe(false);
+    await client.verifyEmail("012345");
+    expect(useStore.getState().session).toMatchObject({ accessToken: "tok-123", emailVerified: true });
+    expect(calls).toEqual([
+      ["/api/v1/auth/email/send-code", null],
+      ["/api/v1/auth/email/verify", { code: "012345" }],
+    ]);
+  });
+
   it("stays signed in when the current password is wrong", async () => {
     useStore.getState().setSession(session, false, "me@example.com");
     const body = { error: { code: "VALIDATION_ERROR", message: "x", details: { field: "current_password" } } };
