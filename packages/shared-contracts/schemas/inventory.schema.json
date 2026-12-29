@@ -97,6 +97,14 @@
         "new_password": { "type": "string", "minLength": 8 }
       }
     },
+    "EmailVerifyRequest": {
+      "type": "object",
+      "required": ["code"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string", "pattern": "^[0-9]{6}$" }
+      }
+    },
     "SessionResponse": {
       "type": "object",
       "required": ["access_token", "session_id", "user_id", "expires_in"],

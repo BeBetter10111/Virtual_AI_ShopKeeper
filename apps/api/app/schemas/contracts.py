@@ -123,6 +123,13 @@ class PasswordChangeRequest(ContractModel):
     new_password: Annotated[str, Field(min_length=8)]
 
 
+EmailCode = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
+
+
+class EmailVerifyRequest(ContractModel):
+    code: EmailCode
+
+
 class SessionResponse(ContractModel):
     access_token: str
     session_id: str
