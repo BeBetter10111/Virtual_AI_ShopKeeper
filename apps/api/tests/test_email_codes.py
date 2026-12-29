@@ -3,7 +3,17 @@
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.config import get_settings
+from app.services import mail_service
 from scripts.seed_store import seed
+
+EMAIL = "shopper@example.com"
+
+
+def test_message_has_the_code_in_both_languages() -> None:
+    message = mail_service.build_message("reset", EMAIL, "012345", get_settings())
+    assert message["To"] == EMAIL
+    assert message.get_content().count("012345") == 2
 
 
 async def test_seed_adds_the_column_to_an_older_database(
