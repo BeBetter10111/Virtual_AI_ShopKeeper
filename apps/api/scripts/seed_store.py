@@ -17,7 +17,7 @@ import random
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.config import get_settings
@@ -143,6 +143,13 @@ async def seed(engine: AsyncEngine, reset: bool = False) -> int:
         if reset:
             await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
+        # create_all skips existing tables, so databases made earlier need this.
+        await conn.execute(
+            text(
+                "ALTER TABLE users "
+                "ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ"
+            )
+        )
 
     factory = create_session_factory(engine)
     async with factory() as session:
