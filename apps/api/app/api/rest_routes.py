@@ -254,6 +254,22 @@ async def upgrade_guest(
     return session
 
 
+@router.post("/auth/email/send-code", status_code=204)
+async def send_verification_code(
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
+) -> None:
+    email = await auth_service.email_to_verify(db, user.user_id)
+    await db.close()  # sending can be slow; do not hold a connection meanwhile
+    if email is None:
+        return
+    await _limit_code_emails(redis_client, "verify", email, settings)
+    background.add_task(mail_service.send_code, redis_client, "verify", email, settings)
+
+
 @router.post("/auth/email/verify", status_code=204)
 async def verify_email(
     body: c.EmailVerifyRequest,
