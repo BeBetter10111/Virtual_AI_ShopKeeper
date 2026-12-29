@@ -42,7 +42,7 @@ export function AccountPanel() {
   }
 
   return <>
-    <p>{isGuest ? t.guestAccount : <>{t.signedInAs} <strong className="email">{email}</strong></>}</p>
+    <p>{isGuest ? t.guestAccount : <>{t.signedInAs} <strong className="email">{email}</strong>{emailVerified && <> ({t.verified})</>}</>}</p>
     {!isGuest && !emailVerified && <VerifyEmail />}
     <section className="setting">
       <h3>{isGuest ? t.register : t.changePassword}</h3>
