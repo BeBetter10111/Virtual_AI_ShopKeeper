@@ -1,16 +1,19 @@
 """Email verification and password reset with emailed codes."""
 
+import asyncio
 import re
+from collections.abc import Awaitable
 from email.message import EmailMessage
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from httpx import AsyncClient, Response
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.config import Settings, get_settings
-from app.services import auth_service, mail_service
+from app.services import auth_service, code_service, mail_service
 from scripts.seed_store import seed
 
 BASE = "/api/v1/auth"
@@ -39,6 +42,10 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> Outbox:
     return sent
 
 
+def bearer(session: dict[str, Any]) -> dict[str, str]:
+    return {"Authorization": f"Bearer {session['access_token']}"}
+
+
 async def register(client: AsyncClient) -> dict[str, Any]:
     body = {"email": " Shopper@Example.com ", "password": OLD}
     response = await client.post(f"{BASE}/register", json=body)
@@ -49,6 +56,56 @@ async def register(client: AsyncClient) -> dict[str, Any]:
 async def login(client: AsyncClient, password: str) -> Response:
     body = {"mode": "login", "email": EMAIL, "password": password}
     return await client.post(f"{BASE}/session", json=body)
+
+
+async def verify(client: AsyncClient, session: dict[str, Any], code: str) -> Response:
+    return await client.post(
+        f"{BASE}/email/verify", json={"code": code}, headers=bearer(session)
+    )
+
+
+def other_than(code: str) -> str:
+    return f"{(int(code) + 1) % 1_000_000:06d}"
+
+
+def assert_wrong_code(response: Response) -> None:
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"] == {"field": "code"}
+
+
+async def test_register_then_verify(client: AsyncClient, outbox: Outbox) -> None:
+    session = await register(client)
+    assert session["email_verified"] is False
+    [(address, code)] = outbox
+    assert address == EMAIL
+    assert_wrong_code(await verify(client, session, other_than(code)))
+    assert (await verify(client, session, code)).status_code == 204
+    assert (await login(client, OLD)).json()["email_verified"] is True
+
+
+async def test_code_is_discarded_after_five_wrong_tries(
+    client: AsyncClient, outbox: Outbox
+) -> None:
+    session = await register(client)
+    code = outbox[0][1]
+    for _ in range(5):
+        assert_wrong_code(await verify(client, session, other_than(code)))
+    assert_wrong_code(await verify(client, session, code))
+
+
+async def test_code_expires_and_is_not_stored_readably(
+    client: AsyncClient, outbox: Outbox, redis_client: Redis
+) -> None:
+    session = await register(client)
+    code = outbox[0][1]
+    [key] = [key async for key in redis_client.scan_iter("emailcode:*")]
+    assert EMAIL not in key
+    stored = await cast("Awaitable[dict[str, str]]", redis_client.hgetall(key))
+    assert code not in stored.values()
+    assert 0 < await redis_client.ttl(key) <= code_service.CODE_TTL_SECONDS
+    await redis_client.pexpire(key, 1)
+    await asyncio.sleep(0.05)
+    assert_wrong_code(await verify(client, session, code))
 
 
 async def test_mail_failure_does_not_stop_registration(
