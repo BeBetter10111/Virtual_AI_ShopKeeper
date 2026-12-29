@@ -1,12 +1,18 @@
 """Sends the account emails over SMTP."""
 
 import asyncio
+import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
 
+from redis.asyncio import Redis
+
 from app.core.config import Settings
+from app.services import code_service
 from app.services.code_service import CODE_TTL_SECONDS, CodePurpose
+
+logger = logging.getLogger("app.mail")
 
 SMTP_TIMEOUT_SECONDS = 10
 
@@ -67,3 +73,15 @@ def _send_sync(message: EmailMessage, email: str, settings: Settings) -> None:
 
 async def send(message: EmailMessage, email: str, settings: Settings) -> None:
     await asyncio.to_thread(_send_sync, message, email, settings)
+
+
+async def send_code(
+    redis_client: Redis, purpose: CodePurpose, email: str, settings: Settings
+) -> None:
+    """Issue a code and mail it. Runs after the response, so failures are logged."""
+    try:
+        code = await code_service.issue(redis_client, purpose, email, settings)
+        await send(build_message(purpose, email, code, settings), email, settings)
+    except Exception as exc:
+        # The type only: SMTP errors can contain the address.
+        logger.error("Could not send a %s code: %s", purpose, type(exc).__name__)
