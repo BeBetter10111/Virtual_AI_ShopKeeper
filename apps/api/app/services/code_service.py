@@ -17,6 +17,7 @@ from app.core.config import Settings
 CodePurpose = Literal["verify", "reset"]
 
 CODE_TTL_SECONDS = 600
+MAX_ATTEMPTS = 5
 
 # One step, so a new code never inherits old attempts or loses its expiry.
 _ISSUE = """
@@ -24,6 +25,20 @@ redis.call('DEL', KEYS[1])
 redis.call('HSET', KEYS[1], 'digest', ARGV[1], 'attempts', 0)
 redis.call('EXPIRE', KEYS[1], ARGV[2])
 return 1
+"""
+
+# One step, so parallel guesses are all counted and a code works only once.
+_CONSUME = """
+local digest = redis.call('HGET', KEYS[1], 'digest')
+if not digest then return 0 end
+if digest == ARGV[1] then
+  redis.call('DEL', KEYS[1])
+  return 1
+end
+if redis.call('HINCRBY', KEYS[1], 'attempts', 1) >= tonumber(ARGV[2]) then
+  redis.call('DEL', KEYS[1])
+end
+return 0
 """
 
 
@@ -53,3 +68,24 @@ async def issue(
         ),
     )
     return code
+
+
+async def consume(
+    redis_client: Redis,
+    purpose: CodePurpose,
+    email: str,
+    code: str,
+    settings: Settings,
+) -> bool:
+    """True once for the right code. Too many wrong ones discard it."""
+    result = await cast(
+        "Awaitable[int]",
+        redis_client.eval(
+            _CONSUME,
+            1,
+            email_key("emailcode", purpose, email, settings),
+            _digest(settings, "code", purpose, email, code),
+            str(MAX_ATTEMPTS),
+        ),
+    )
+    return int(result) == 1
