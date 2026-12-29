@@ -26,7 +26,10 @@ export function OnboardingGate() {
       } else {
         const email = String(form?.get("email"));
         const password = String(form?.get("password"));
-        if (register) await api.register(email, password);
+        if (register) {
+          await api.register(email, password);
+          useStore.getState().notify(t.accountCreated, "success");
+        }
         else await api.createSession({ mode: "login", email, password, accessibility_mode: accessibility });
       }
     } catch (failure) {
