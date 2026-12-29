@@ -319,6 +319,11 @@ export class ApiClient {
     return this.request({ method: "POST", path: "/auth/email/send-code", parse: parseNothing });
   }
 
+  async verifyEmail(code: string): Promise<void> {
+    await this.request({ method: "POST", path: "/auth/email/verify", body: { code }, parse: parseNothing });
+    useStore.getState().markEmailVerified();
+  }
+
   // -- Catalogue --
 
   async getStoreLayout(): Promise<StoreLayout> {
