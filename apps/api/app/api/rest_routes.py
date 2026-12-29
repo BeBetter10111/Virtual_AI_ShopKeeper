@@ -240,11 +240,18 @@ async def register(
 
 @router.post("/auth/upgrade")
 async def upgrade_guest(
-    body: c.UpgradeRequest, user: CurrentUser, db: DbSession, settings: AppSettings
+    body: c.UpgradeRequest,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
 ) -> c.SessionResponse:
-    return await auth_service.upgrade_guest(
+    session = await auth_service.upgrade_guest(
         db, user.user_id, user.session_id, body, settings
     )
+    await _welcome(background, redis_client, body.email, settings)
+    return session
 
 
 @router.post("/auth/email/verify", status_code=204)
