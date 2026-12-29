@@ -1216,6 +1216,29 @@ describe("account requests", () => {
     ]);
   });
 
+  it("signs in after a password reset", async () => {
+    useStore.getState().clearSession();
+    const bodies: unknown[] = [];
+    const replies = [
+      new Response(null, { status: 204 }),
+      new Response(JSON.stringify({ ...session, email_verified: true })),
+    ];
+    const client = new ApiClient({
+      fetchImpl: (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Promise.resolve(replies.shift()!);
+      },
+    });
+    await client.forgotPassword("me@example.com");
+    expect(useStore.getState().session.status).toBe("anonymous");
+    await client.resetPassword("me@example.com", "012345", "even-longer");
+    expect(useStore.getState().session).toMatchObject({ email: "me@example.com", isGuest: false, emailVerified: true });
+    expect(bodies).toEqual([
+      { email: "me@example.com" },
+      { email: "me@example.com", code: "012345", new_password: "even-longer" },
+    ]);
+  });
+
   it("stays signed in when the current password is wrong", async () => {
     useStore.getState().setSession(session, false, "me@example.com");
     const body = { error: { code: "VALIDATION_ERROR", message: "x", details: { field: "current_password" } } };
