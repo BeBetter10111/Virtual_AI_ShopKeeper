@@ -81,11 +81,17 @@ async def test_register_then_verify(client: AsyncClient, outbox: Outbox) -> None
     assert_wrong_code(await verify(client, session, other_than(code)))
     assert (await verify(client, session, code)).status_code == 204
     assert (await login(client, OLD)).json()["email_verified"] is True
+    # Already verified: nothing more is sent.
+    again = await client.post(f"{BASE}/email/send-code", headers=bearer(session))
+    assert again.status_code == 204
+    assert len(outbox) == 1
 
 
 async def test_guest_upgrade_sends_a_code(client: AsyncClient, outbox: Outbox) -> None:
     guest = (await client.post(f"{BASE}/session", json={"mode": "guest"})).json()
     assert guest["email_verified"] is False
+    refused = await client.post(f"{BASE}/email/send-code", headers=bearer(guest))
+    assert refused.status_code == 422
     body = {"email": EMAIL, "password": OLD}
     response = await client.post(f"{BASE}/upgrade", json=body, headers=bearer(guest))
     assert response.status_code == 200
@@ -115,6 +121,30 @@ async def test_code_expires_and_is_not_stored_readably(
     await redis_client.pexpire(key, 1)
     await asyncio.sleep(0.05)
     assert_wrong_code(await verify(client, session, code))
+
+
+async def test_resend_is_limited_and_replaces_the_code(
+    client: AsyncClient, outbox: Outbox, redis_client: Redis
+) -> None:
+    session = await register(client)
+
+    async def resend() -> int:
+        response = await client.post(f"{BASE}/email/send-code", headers=bearer(session))
+        return response.status_code
+
+    async def skip_a_minute() -> None:
+        async for key in redis_client.scan_iter("ratelimit:codemail:minute:*"):
+            await redis_client.delete(key)
+
+    assert await resend() == 429
+    for _ in range(4):
+        await skip_a_minute()
+        assert await resend() == 204
+    await skip_a_minute()
+    assert await resend() == 429  # five in this hour
+    if outbox[0][1] != outbox[-1][1]:
+        assert_wrong_code(await verify(client, session, outbox[0][1]))
+    assert (await verify(client, session, outbox[-1][1])).status_code == 204
 
 
 async def test_mail_failure_does_not_stop_registration(
