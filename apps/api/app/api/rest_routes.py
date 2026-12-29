@@ -146,17 +146,19 @@ IfMatch = Annotated[str | None, Header(alias="If-Match")]
 
 
 async def _enforce_rate_limit(
-    redis_client: Redis, key: str, per_minute: int, message: str
+    redis_client: Redis, key: str, limit: int, message: str, window_seconds: int = 60
 ) -> None:
-    """Allow `per_minute` calls per key per minute (fails open)."""
+    """Allow `limit` calls per key per window (fails open)."""
     try:
         # The key is created with its expiry in one step, so it can never get stuck.
-        await cast("Awaitable[Any]", redis_client.set(key, 0, ex=60, nx=True))
+        await cast(
+            "Awaitable[Any]", redis_client.set(key, 0, ex=window_seconds, nx=True)
+        )
         count = int(await cast("Awaitable[int]", redis_client.incr(key)))
     except Exception:
         logger.warning("Rate limiter unavailable; allowing the request", exc_info=True)
         return
-    if count > per_minute:
+    if count > limit:
         raise CartError("RATE_LIMITED", 429, message)
 
 
