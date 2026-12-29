@@ -285,6 +285,25 @@ async def verify_email(
     await auth_service.verify_email(db, redis_client, user.user_id, body.code, settings)
 
 
+@router.post("/auth/password/forgot", status_code=204)
+async def forgot_password(
+    body: c.PasswordForgotRequest,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
+) -> None:
+    """Mail a reset code. The answer never tells whether the account exists."""
+    email = auth_service.normalize_email(body.email)
+    await _limit_code_emails(redis_client, "reset", email, settings)
+    known = await auth_service.has_account(db, email)
+    await db.close()  # sending can be slow; do not hold a connection meanwhile
+    if known:
+        background.add_task(
+            mail_service.send_code, redis_client, "reset", email, settings
+        )
+
+
 @router.post("/auth/password")
 async def change_password(
     body: c.PasswordChangeRequest,
