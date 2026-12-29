@@ -130,7 +130,8 @@ function parseSession(json: unknown): SessionResponse {
     typeof json.access_token === "string" &&
     typeof json.session_id === "string" &&
     typeof json.user_id === "string" &&
-    typeof json.expires_in === "number"
+    typeof json.expires_in === "number" &&
+    typeof json.email_verified === "boolean"
   ) {
     return json as unknown as SessionResponse;
   }
