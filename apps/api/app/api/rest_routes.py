@@ -7,6 +7,7 @@ from typing import Annotated, Any, cast
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -28,7 +29,13 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_db_session, get_redis
 from app.models.domain import Product, ShelfLocation
 from app.schemas import contracts as c
-from app.services import auth_service, cart_service, code_service, order_service
+from app.services import (
+    auth_service,
+    cart_service,
+    code_service,
+    mail_service,
+    order_service,
+)
 from app.services.auth_service import AuthError, RegistrationError
 from app.services.cart_service import CartError, size_sort_key
 from app.services.code_service import CodePurpose
@@ -110,6 +117,7 @@ router = APIRouter(prefix="/api/v1", route_class=ApiRoute)
 bearer_scheme = HTTPBearer(auto_error=False)
 DbSession = Annotated[AsyncSession, Depends(get_db_session)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+RedisClient = Annotated[Redis, Depends(get_redis)]
 
 
 @dataclass(frozen=True)
@@ -180,6 +188,18 @@ async def _limit_code_emails(
         await _enforce_rate_limit(redis_client, key, limit, message, window)
 
 
+async def _welcome(
+    background: BackgroundTasks, redis_client: Redis, raw: str, settings: Settings
+) -> None:
+    """Mail the first verification code; the new account never depends on it."""
+    email = auth_service.normalize_email(raw)
+    try:
+        await _limit_code_emails(redis_client, "verify", email, settings)
+    except CartError:
+        return
+    background.add_task(mail_service.send_code, redis_client, "verify", email, settings)
+
+
 @router.post("/auth/session")
 async def create_session(
     body: c.SessionRequest, db: DbSession, settings: AppSettings
@@ -195,9 +215,15 @@ async def create_session(
 
 @router.post("/auth/register")
 async def register(
-    body: c.RegisterRequest, db: DbSession, settings: AppSettings
+    body: c.RegisterRequest,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+    background: BackgroundTasks,
 ) -> c.SessionResponse:
-    return await auth_service.register_user(db, body, settings)
+    session = await auth_service.register_user(db, body, settings)
+    await _welcome(background, redis_client, body.email, settings)
+    return session
 
 
 @router.post("/auth/upgrade")
