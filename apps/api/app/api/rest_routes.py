@@ -304,6 +304,18 @@ async def forgot_password(
         )
 
 
+@router.post("/auth/password/reset")
+async def reset_password(
+    body: c.PasswordResetRequest,
+    db: DbSession,
+    settings: AppSettings,
+    redis_client: RedisClient,
+) -> c.SessionResponse:
+    email = auth_service.normalize_email(body.email)
+    await _limit_code_attempts(redis_client, "reset", email, settings)
+    return await auth_service.reset_password(db, redis_client, body, settings)
+
+
 @router.post("/auth/password")
 async def change_password(
     body: c.PasswordChangeRequest,
