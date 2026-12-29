@@ -83,6 +83,15 @@ async def test_register_then_verify(client: AsyncClient, outbox: Outbox) -> None
     assert (await login(client, OLD)).json()["email_verified"] is True
 
 
+async def test_guest_upgrade_sends_a_code(client: AsyncClient, outbox: Outbox) -> None:
+    guest = (await client.post(f"{BASE}/session", json={"mode": "guest"})).json()
+    assert guest["email_verified"] is False
+    body = {"email": EMAIL, "password": OLD}
+    response = await client.post(f"{BASE}/upgrade", json=body, headers=bearer(guest))
+    assert response.status_code == 200
+    assert (await verify(client, response.json(), outbox[0][1])).status_code == 204
+
+
 async def test_code_is_discarded_after_five_wrong_tries(
     client: AsyncClient, outbox: Outbox
 ) -> None:
