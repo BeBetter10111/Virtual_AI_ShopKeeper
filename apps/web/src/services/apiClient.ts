@@ -152,6 +152,8 @@ function parseCart(json: unknown): CartSummary {
   throw unexpected("cart");
 }
 
+const parseNothing = (): void => undefined; // 204 No Content
+
 function parseWithKeys<T>(what: string, keys: readonly string[]): (json: unknown) => T {
   return (json) => {
     if (isRecord(json) && keys.every((key) => key in json)) return json as T;
@@ -310,6 +312,11 @@ export class ApiClient {
     const { email } = useStore.getState().session;
     useStore.getState().setSession(session, false, email ?? undefined);
     return session;
+  }
+
+  /** Emails a new verification code to the signed-in account. */
+  sendVerificationCode(): Promise<void> {
+    return this.request({ method: "POST", path: "/auth/email/send-code", parse: parseNothing });
   }
 
   // -- Catalogue --
