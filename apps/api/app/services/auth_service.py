@@ -159,6 +159,7 @@ def _session_response(
         session_id=session_id,
         user_id=str(user.id),
         expires_in=settings.access_token_ttl_seconds,
+        email_verified=user.email_verified_at is not None,
     )
 
 

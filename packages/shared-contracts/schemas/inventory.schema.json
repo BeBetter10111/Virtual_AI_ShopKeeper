@@ -125,13 +125,14 @@
     },
     "SessionResponse": {
       "type": "object",
-      "required": ["access_token", "session_id", "user_id", "expires_in"],
+      "required": ["access_token", "session_id", "user_id", "expires_in", "email_verified"],
       "additionalProperties": false,
       "properties": {
         "access_token": { "type": "string" },
         "session_id": { "type": "string" },
         "user_id": { "type": "string" },
-        "expires_in": { "type": "integer", "minimum": 1 }
+        "expires_in": { "type": "integer", "minimum": 1 },
+        "email_verified": { "type": "boolean" }
       }
     },
     "ShelfProduct": {

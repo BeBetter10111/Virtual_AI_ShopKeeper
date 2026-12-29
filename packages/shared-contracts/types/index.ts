@@ -113,6 +113,8 @@ export interface SessionResponse {
   session_id: string;
   user_id: string;
   expires_in: number;
+  /** Always false for a guest. */
+  email_verified: boolean;
 }
 
 export interface ShelfProduct {

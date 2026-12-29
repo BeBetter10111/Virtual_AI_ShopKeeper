@@ -145,6 +145,7 @@ class SessionResponse(ContractModel):
     session_id: str
     user_id: str
     expires_in: Annotated[int, Field(ge=1)]
+    email_verified: bool
 
 
 class ShelfProduct(ContractModel):

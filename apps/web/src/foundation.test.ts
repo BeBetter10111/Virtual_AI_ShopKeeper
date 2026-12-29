@@ -71,6 +71,7 @@ const session: SessionResponse = {
   session_id: "sess-1",
   user_id: "user-1",
   expires_in: 3600,
+  email_verified: false,
 };
 
 const order: Order = {
