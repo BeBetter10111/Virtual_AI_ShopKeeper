@@ -59,7 +59,7 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-# Passwords 
+# Passwords
 
 
 def _prehash(password: str) -> bytes:
@@ -92,7 +92,7 @@ def _dummy_hash_for(rounds: int) -> str:
     return bcrypt.hashpw(b"dummy", bcrypt.gensalt(rounds=rounds)).decode("ascii")
 
 
-# Tokens 
+# Tokens
 
 
 def _password_tag(password_hash: str | None) -> str | None:
@@ -146,7 +146,7 @@ def decode_access_token(token: str, settings: Settings) -> TokenClaims:
         raise AuthError("Invalid or expired access token.") from exc
 
 
-# Sessions 
+# Sessions
 
 
 def _session_response(
